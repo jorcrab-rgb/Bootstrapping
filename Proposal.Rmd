@@ -11,7 +11,7 @@ output:
 
 The author of this dataset (https://www.kaggle.com/datasets/afumetto/3dprinter) states that "Optimization of many parameters for designers can sometimes become insurmountable." The dataset is available online for public use as a practice for optimization techniques, such as regression or machine learning.
 
-The goal of this project is to explore the use of bootstrap methods for constructing tolerance intervals in multiple linear regression, following the approach outlined in "Bootstrap Tolerance Intervals for Linear Regression Models." We apply these methods to this data, constructing tolerance intervals for the three response variables roughness, tension\_strength, and elongation.
+The goal of this project is to explore the use of bootstrap methods for constructing tolerance intervals in multiple linear regression, following the approach outlined in Abdel-Karim’s "Bootstrap Tolerance Intervals for Linear Regression Models." We apply these methods to this data, constructing tolerance intervals for the three response variables roughness, tension\_strength, and elongation.
 
 Our data set is as follows:
 
@@ -58,10 +58,10 @@ cor(df)
 For this project, there will be three main sections:
 
 ### part a)
-We will fit the standard multiple linear regression model and carry out the usual residual analyses to check the model assumptions. We will use backward selection to decide which variables to keep in the final model. We will do this separately for each of the three response variables. For each final model, we will then construct classical (normal-theory) regression tolerance intervals, using either the method of Young or that of Weissberg and Beatty. These will serve as the baseline for comparison with the bootstrap tolerance intervals in later sections. Tolerance intervals will be computed at selected settings $\mathbf{x}_0$ of the predictors, such as the mean of the predictors and several observed design points, so that we can see how the intervals change across the predictor space.
+We will fit the standard multiple linear regression model and carry out the usual residual analyses to check the model assumptions. We will use backward selection to decide which variables and interactions to keep in the final model. We will do this separately for each of the three response variables. For each final model, we will then construct classical (normal-theory) regression tolerance intervals, using either the method of Young or that of Weissberg and Beatty. These will serve as the baseline for comparison with the bootstrap tolerance intervals in later sections. Tolerance intervals will be computed at selected settings $\mathbf{x}_0$ of the predictors, such as the mean of the predictors and several observed design points, so that we can see how the intervals change across the predictor space.
 
 ### part b)
-Using the least squares fits from part a), we will construct bootstrap tolerance intervals for each of the three response variables, following the methods of "Bootstrap Tolerance Intervals for Linear Regression Models" [@abdelkarim2023]. We will consider two approaches, both of which generate bootstrap responses by adding resampled errors to the fitted values. In the nonparametric bootstrap, the errors are drawn with replacement from the observed residuals. In the parametric bootstrap, the errors are instead generated independently from a $N(0, \hat{\sigma}^2)$ distribution, where $\hat{\sigma}^2$ is the MSE from the fitted model. We will compare the tolerance intervals from both approaches with the classical tolerance intervals from part a).
+Using the least squares fits from part a), we will construct bootstrap tolerance intervals for each of the three response variables, following the methods of "Bootstrap Tolerance Intervals for Linear Regression Models" [@abdelkarim2023]. We will consider two approaches, both of which generate bootstrap responses by adding resampled errors to the fitted values. In the nonparametric bootstrap, the errors are drawn with replacement from the observed residuals. In the parametric bootstrap, the errors are instead generated independently from a $N(0, \hat{\sigma}^2)$ distribution, where $\hat{\sigma}^2$ is the MSE from the fitted model. 
 
 ### part c)
 We will compare the tolerance intervals obtained from the classical, parametric bootstrap, and nonparametric bootstrap methods for each of the three response variables (roughness, tension\_strength, and elongation). The results will be presented side by side with the residual analyses from part a), so that we can see how differences in each model's residual behavior, such as non-normality or heavy tails, potentially contributed to differences between the methods.
@@ -94,7 +94,7 @@ qqnorm(resid3, main = "Normal Q-Q Plot for Roughness Residuals", pch = 19, col =
 qqline(resid3, col = "red", lwd = 2)
 ```
 
-Of course, after refining our models in part a), the shape of these residuals may change considerably. However, we anticipate that they will still differ enough from normality, and from one another, that the classical and bootstrap tolerance intervals may behave differently, making them interesting to compare.
+Of course, after refining our models in part a), the shape of these residuals may change considerably. However, we anticipate that they may still differ enough from normality, and from one another, that the classical and bootstrap tolerance intervals may behave differently, making them interesting to compare.
 
 
 # References
