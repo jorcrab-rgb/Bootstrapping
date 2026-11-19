@@ -62,7 +62,26 @@ div.sourceCode
 @media screen {
 pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
-</style>
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
 
 
 <script src="Proposal_files/libs/clipboard/clipboard.min.js"></script>
@@ -141,8 +160,8 @@ window.Quarto = {
 </header>
 
 
-<p>The author of this dataset (https://www.kaggle.com/datasets/afumetto/3dprinter) states its purpose: “Optimization of many parameters for designers can sometimes become insurmountable.”</p>
-<p>The goal of this project is to explore the use of bootstrap methods for constructing tolerance intervals in multiple linear regression, following the approach outlined in “Bootstrap Tolerance Intervals for Linear Regression Models.” We apply these methods to this data, constructing tolerance intervals for the three response variables , , and .</p>
+<p>The author of this dataset (https://www.kaggle.com/datasets/afumetto/3dprinter) states that “Optimization of many parameters for designers can sometimes become insurmountable.” The dataset is available online for public use as a practice for optimization techniques, such as regression or machine learning.</p>
+<p>The goal of this project is to explore the use of bootstrap methods for constructing tolerance intervals in multiple linear regression, following the approach outlined in “Bootstrap Tolerance Intervals for Linear Regression Models.” We apply these methods to this data, constructing tolerance intervals for the three response variables roughness, tension_strength, and elongation.</p>
 <p>Our data set is as follows:</p>
 <p>The categorical variables, texttt{infill_pattern} and will need to be encoded by indicator variables.</p>
 <div class="cell">
@@ -210,18 +229,91 @@ abs                    -0.289726262 -0.39473687 -0.200000000  1.000000e+00</code
 </div>
 <section id="project-outline" class="level2">
 <h2 class="anchored" data-anchor-id="project-outline">Project Outline</h2>
-<p>For this project, there will be four main sections:</p>
+<p>For this project, there will be three main sections:</p>
 <section id="part-a" class="level3">
 <h3 class="anchored" data-anchor-id="part-a">part a)</h3>
 <p>We will fit the standard multiple linear regression model and carry out the usual residual analyses to check the model assumptions. We will use backward selection to decide which variables to keep in the final model. We will do this separately for each of the three response variables. For each final model, we will then construct classical (normal-theory) regression tolerance intervals, using either the method of Young or that of Weissberg and Beatty. These will serve as the baseline for comparison with the bootstrap tolerance intervals in later sections. Tolerance intervals will be computed at selected settings <span class="math inline">\(\mathbf{x}_0\)</span> of the predictors, such as the mean of the predictors and several observed design points, so that we can see how the intervals change across the predictor space.</p>
 </section>
 <section id="part-b" class="level3">
 <h3 class="anchored" data-anchor-id="part-b">part b)</h3>
-<p>Using the least squares fits from part a), we will construct bootstrap tolerance intervals for each of the three response variables, following the methods of “Bootstrap Tolerance Intervals for Linear Regression Models.” We will consider two approaches, both of which generate bootstrap responses by adding resampled errors to the fitted values. In the nonparametric bootstrap, the errors are drawn with replacement from the observed residuals. In the parametric bootstrap, the errors are instead generated independently from a <span class="math inline">\(N(0, \hat{\sigma}^2)\)</span> distribution, where <span class="math inline">\(\hat{\sigma}^2\)</span> is the MSE from the fitted model. We will compare the tolerance intervals from both approaches with the classical tolerance intervals from part a).</p>
+<p>Using the least squares fits from part a), we will construct bootstrap tolerance intervals for each of the three response variables, following the methods of “Bootstrap Tolerance Intervals for Linear Regression Models”<span class="citation" data-cites="abdelkarim2023"><sup><a href="#ref-abdelkarim2023" role="doc-biblioref">1</a></sup></span>. We will consider two approaches, both of which generate bootstrap responses by adding resampled errors to the fitted values. In the nonparametric bootstrap, the errors are drawn with replacement from the observed residuals. In the parametric bootstrap, the errors are instead generated independently from a <span class="math inline">\(N(0, \hat{\sigma}^2)\)</span> distribution, where <span class="math inline">\(\hat{\sigma}^2\)</span> is the MSE from the fitted model. We will compare the tolerance intervals from both approaches with the classical tolerance intervals from part a).</p>
 </section>
+<section id="part-c" class="level3">
+<h3 class="anchored" data-anchor-id="part-c">part c)</h3>
+<p>We will compare the tolerance intervals obtained from the classical, parametric bootstrap, and nonparametric bootstrap methods for each of the three response variables (roughness, tension_strength, and elongation). The results will be presented side by side with the residual analyses from part a), so that we can see how differences in each model’s residual behavior, such as non-normality or heavy tails, potentially contributed to differences between the methods.</p>
+<p>Upon initial analysis, it appears that a simple multiple linear regression model (including all predictors at the first degree and no interactions) for each of these produces residuals that respond in three different ways:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>lm1 <span class="ot">&lt;-</span> <span class="fu">lm</span>(elongation <span class="sc">~</span> layer_height <span class="sc">+</span> wall_thickness <span class="sc">+</span> infill_density <span class="sc">+</span> nozzle_temperature <span class="sc">+</span> bed_temperature <span class="sc">+</span> print_speed <span class="sc">+</span> honeycomb <span class="sc">+</span> abs, <span class="at">data =</span> df)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>resid1 <span class="ot">&lt;-</span> <span class="fu">resid</span>(lm1)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="fu">hist</span>(resid1, <span class="at">xlab =</span> <span class="st">"residuals"</span>, <span class="at">main =</span> <span class="fu">paste</span>(<span class="st">"Histogram of residuals for the initial elongation model"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Proposal_files/figure-html/unnamed-chunk-2-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">qqnorm</span>(resid1, <span class="at">main =</span> <span class="st">"Normal Q-Q Plot for Elongation Residuals"</span>, <span class="at">pch =</span> <span class="dv">19</span>, <span class="at">col =</span> <span class="st">"blue"</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">qqline</span>(resid1, <span class="at">col =</span> <span class="st">"red"</span>, <span class="at">lwd =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Proposal_files/figure-html/unnamed-chunk-2-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>lm2 <span class="ot">&lt;-</span> <span class="fu">lm</span>(tension_strenght <span class="sc">~</span> layer_height <span class="sc">+</span> wall_thickness <span class="sc">+</span> infill_density <span class="sc">+</span> nozzle_temperature <span class="sc">+</span> bed_temperature <span class="sc">+</span> print_speed <span class="sc">+</span> honeycomb <span class="sc">+</span> abs, <span class="at">data =</span> df)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>resid2 <span class="ot">&lt;-</span> <span class="fu">resid</span>(lm2)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="fu">hist</span>(resid2, <span class="at">xlab =</span> <span class="st">"residuals"</span>, <span class="at">main =</span> <span class="fu">paste</span>(<span class="st">"Histogram of residuals for the initial tension strength model"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Proposal_files/figure-html/unnamed-chunk-2-3.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">qqnorm</span>(resid2, <span class="at">main =</span> <span class="st">"Normal Q-Q Plot for Tension Strength Residuals"</span>, <span class="at">pch =</span> <span class="dv">19</span>, <span class="at">col =</span> <span class="st">"blue"</span>)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="fu">qqline</span>(resid2, <span class="at">col =</span> <span class="st">"red"</span>, <span class="at">lwd =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Proposal_files/figure-html/unnamed-chunk-2-4.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>lm3 <span class="ot">&lt;-</span> <span class="fu">lm</span>(roughness <span class="sc">~</span> layer_height <span class="sc">+</span> wall_thickness <span class="sc">+</span> infill_density <span class="sc">+</span> nozzle_temperature <span class="sc">+</span> bed_temperature <span class="sc">+</span> print_speed <span class="sc">+</span> honeycomb <span class="sc">+</span> abs, <span class="at">data =</span> df)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>resid3 <span class="ot">&lt;-</span> <span class="fu">resid</span>(lm3)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="fu">hist</span>(resid3, <span class="at">xlab =</span> <span class="st">"residuals"</span>, <span class="at">main =</span> <span class="fu">paste</span>(<span class="st">"Histogram of residuals for the initial roughness model"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Proposal_files/figure-html/unnamed-chunk-2-5.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">qqnorm</span>(resid3, <span class="at">main =</span> <span class="st">"Normal Q-Q Plot for Roughness Residuals"</span>, <span class="at">pch =</span> <span class="dv">19</span>, <span class="at">col =</span> <span class="st">"blue"</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">qqline</span>(resid3, <span class="at">col =</span> <span class="st">"red"</span>, <span class="at">lwd =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Proposal_files/figure-html/unnamed-chunk-2-6.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Of course, after refining our models in part a), the shape of these residuals may change considerably. However, we anticipate that they will still differ enough from normality, and from one another, that the classical and bootstrap tolerance intervals may behave differently, making them interesting to compare.</p>
+</section>
+</section>
+<section id="references" class="level1 unnumbered">
+
+
 </section>
 
-</main>
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body" role="list">
+<div id="ref-abdelkarim2023" class="csl-entry" role="listitem">
+<div class="csl-left-margin">1. </div><div class="csl-right-inline">Abdel-Karim AH. Bootstrap tolerance intervals for linear regression models. <em>Advances and Applications in Statistics</em>. 2023;87(2):139-159. doi:<a href="https://doi.org/10.17654/0972361723032">10.17654/0972361723032</a></div>
+</div>
+</div></section></div></main>
 <!-- /main column -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
