@@ -44,3 +44,24 @@ qqnorm(resid3, main = "Normal Q-Q Plot for Roughness Residuals", pch = 19, col =
 qqline(resid3, col = "red", lwd = 2)
 summary(lm3)
 
+# ____________________________________________
+# Let's plot predictor vs response (elongation)
+# Results: 
+# Layer Height - visible trend
+# Wall Thickness - maybe a little? 
+# Infill Density - funnel shape
+# Nozzle Temp - visible negative trend
+# Bed Temp - Slight / Funnel
+# Print Speed - Potential (small visible trend)
+# Infill Pattern - No visible trend
+# Material - No visible trend
+ 
+plot(df$layer_height, df$elongation, xlab = "Layer Height (mm)", ylab = "Elongation (%)")
+plot(df$wall_thickness, df$elongation, xlab = "Wall Thickness (mm)", ylab = "Elongation (%)")
+plot(df$infill_density, df$elongation, xlab = "Infill Density (%)", ylab = "Elongation (%)")
+plot(df$nozzle_temperature, df$elongation, xlab = "Nozzle Temperature (Cº)", ylab = "Elongation (%)")
+plot(df$bed_temperature, df$elongation, xlab = "Bed Temperature (Cº)", ylab = "Elongation (%)")
+plot(df$print_speed, df$elongation, xlab = "Print Speed (mm/s)", ylab = "Elongation (%)")
+plot(df$honeycomb, df$elongation, xlab = "Honeycomb Infill Pattern (binary)", ylab = "Elongation (%)")
+plot(df$abs, df$elongation, xlab = "Abs Material (binary)", ylab = "Elongation (%)")
+# _____________________________________
