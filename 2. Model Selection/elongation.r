@@ -30,3 +30,6 @@ hist(elong_red_resid, xlab = "residuals",
   breaks = c(-1.25, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1))
 qqnorm(elong_red_resid, main = "Normal Q-Q Plot for Elongation Residuals (reduced)", pch = 19, col = "blue")
 qqline(elong_red_resid, col = "red", lwd = 2)
+
+plot(elongation_reduced, which = 1)   # residuals vs. fitted values
+plot(elongation_reduced, which = 3)   # scale-location plot

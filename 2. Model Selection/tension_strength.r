@@ -31,3 +31,6 @@ hist(tens_red_resid, xlab = "residuals",
   breaks = c(-10, -7.5, -5, -2.5, 0, 2.5, 5, 7.5, 10, 12.5, 15))
 qqnorm(tens_red_resid, main = "Normal Q-Q Plot for Tension Strength Residuals", pch = 19, col = "blue")
 qqline(tens_red_resid, col = "red", lwd = 2)
+
+plot(tens_reduced, which = 1)   # residuals vs. fitted values
+plot(tens_reduced, which = 3)   # scale-location plot

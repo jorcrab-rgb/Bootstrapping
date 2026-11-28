@@ -33,3 +33,6 @@ hist(rough_resid, xlab = "residuals",
   breaks = c(-70, -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60, 70, 80))
 qqnorm(rough_resid, main = "Normal Q-Q Plot for Roughness Residuals", pch = 19, col = "blue")
 qqline(rough_resid, col = "red", lwd = 2)
+
+plot(rough_reduced, which = 1)   # residuals vs. fitted values
+plot(rough_reduced, which = 3)   # scale-location plot
