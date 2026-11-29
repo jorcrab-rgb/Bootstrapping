@@ -6,9 +6,10 @@
 # P is the coverage: the proportion of the population (prints at that setting) the interval should contain.
 # 1 − α is the confidence that the interval really achieves that coverage. 
 
+# run settings.r before this file !!!
+
 library(tolerance)
 library(dplyr)
-set.seed(100)
 
 roughness_lm <- lm(roughness ~ layer_height + nozzle_temperature + bed_temperature + 
     print_speed + abs + layer_height:print_speed + nozzle_temperature:print_speed, data = df)
