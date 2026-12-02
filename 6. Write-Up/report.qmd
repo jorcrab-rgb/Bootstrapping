@@ -1,0 +1,417 @@
+---
+title: "Bootstrap Tolerance Intervals on a 3D Printing Dataset"
+subtitle: "Optional subtitle"
+author:
+  - name: "Joella Crabtree, Henry Cahall, and Christopher Gowdy"
+    affiliation: "Portland State University STAT573"
+date: today
+date-format: long
+abstract: |
+  A short summary of the report's purpose, methods, key findings,
+  and conclusions goes here.
+
+format:
+  pdf:
+    documentclass: article     # use "report" for a longer document with chapters
+    toc: true                  # table of contents
+    toc-depth: 2               # include sections and subsections
+    number-sections: true      # 1, 1.1, 1.2, ...
+    lof: false                 # list of figures (set true to include)
+    lot: false                 # list of tables (set true to include)
+    geometry:
+      - margin=1in
+    fontsize: 11pt
+    linestretch: 1.15          # line spacing
+    colorlinks: true           # clickable, colored cross-references and links
+    fig-pos: "H"               # keep figures where they appear in the text
+
+execute:
+  echo: false                  # hide code
+  warning: false               # hide warnings
+  message: false               # hide messages
+
+# Uncomment if you use citations:
+# bibliography: references.bib
+# csl: apa.csl
+---
+
+# Introduction
+
+# Background
+## The Three Methods
+## Introduction to the Dataset
+## Linear Model Selection Process and Resulting LSRMs
+## Point Selection Method
+
+# The Classical Method
+
+# The Parametric Bootstrap Method
+
+# The Non-parametric Bootstrap Method
+
+# Comparison of Results
+
+# Conclusions
+
+# References
+
+# Appendix A: The Dataset
+Data sourced from https://www.kaggle.com/datasets/afumetto/3dprinter. The variables are:
+
+\begin{itemize}
+    \item \texttt{layer\_height}: Layer Height (mm), 5 levels: 0.02 0.06 0.10 0.15 0.20
+    \item \texttt{wall\_thickness}: Wall Thickness (mm), 10 levels: 1  2  3  4  5  6  7  8  9 10
+    \item \texttt{infill\_density}: Occupancy rate (\%), 9 levels: 10 20 30 40 50 60 70 80 90
+    \item \texttt{infill\_pattern}: Occupancy Pattern, 2 settings: "grid" or "honeycomb"
+    \item \texttt{nozzle\_temperature}: Nozzle Temperature ($^\circ$C), 9 levels: 200 205 210 215 220 225 230 240 250
+    \item \texttt{bed\_temperature}: Bed Temperature ($^\circ$C), 5 levels: 60 65 70 75 80
+    \item \texttt{print\_speed}: Printing speed (mm/s), 3 levels: 40, 60, 120
+    \item \texttt{material}: Material, 2 types: acrylonitrile butadiene styrene ["abs"] or polylactic acid ["pla"] 
+    \item \texttt{fan\_speed}: Nozzle fan rate (\%), 5 levels: 0  25  50  75 100
+    \item \texttt{roughness}: Surface Roughness ($\mu$m), response variable (44 unique values)
+    \item \texttt{tension\_strength}: Break Resistance (MPa), response variable (26 unique values)
+    \item \texttt{elongation}: Breakage Percentage (\%), response variable (27 unique values)
+\end{itemize}
+
+We found that fan_speed and bed_temperature were nearly perfectly correlated, so we chose to remove fan_speed from our working data frame. In addition, material and infill_pattern were encoded as binary variables:
+
+```{r}
+#| output: false
+#| echo: TRUE
+library(dplyr)
+library(here)
+# Create the data frame
+df <- read.csv(here('data.csv'))
+# Encode variables as binary
+honeycomb <- as.numeric(df$infill_pattern == 'honeycomb')
+abs <- as.numeric(df$material == 'abs')
+# Remove fan_speed, as it is nearly perfectly correlated with bed_temperature
+df <- df |> 
+  select(-material, -infill_pattern, -fan_speed) |>
+  mutate('honeycomb' = honeycomb, "abs" = abs) 
+```
+
+# Appendix B: Residual Analyses \& Model Details
+## Elongation Model
+```{r}
+# -------- ELONGATION -------- #
+# Reduced Model
+elongation_lm <- lm(elongation ~ layer_height + infill_density + nozzle_temperature + bed_temperature + print_speed + abs, data  = df)
+summary(elongation_lm)
+
+# Residual Analysis for Reduced Model
+elong_resid <- resid(elongation_lm)
+hist(elong_resid, xlab = "residuals", 
+    main = paste("Residuals for the Elongation Model"), 
+  breaks = c(-1.25, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1))
+qqnorm(elong_resid, main = "Normal Q-Q Plot for Elongation Residuals", pch = 19, col = "blue")
+qqline(elong_resid, col = "red", lwd = 2)
+
+plot(elongation_lm, which = 1, main = "Elongation Model: Residuals vs. Fitted")   # residuals vs. fitted values
+plot(elongation_lm, which = 3, main = "Elongation Scale-Location Plot")   # scale-location plot
+
+```
+
+## Roughness Model
+```{r}
+# Reduced Model
+roughness_lm <- lm(roughness ~ layer_height + nozzle_temperature + bed_temperature + 
+    print_speed + abs + layer_height:print_speed + nozzle_temperature:print_speed, data = df)
+summary(roughness_lm)
+
+# Residual Analysis for Reduced Model
+rough_resid <- resid(roughness_lm)
+range(rough_resid)
+hist(rough_resid, xlab = "residuals", 
+    main = paste("Residuals for the Roughness Model"),
+  breaks = c(-70, -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60, 70, 80))
+qqnorm(rough_resid, main = "Normal Q-Q Plot for Roughness Residuals", pch = 19, col = "blue")
+qqline(rough_resid, col = "red", lwd = 2)
+
+plot(roughness_lm, which = 1, main = "Roughness Residuals vs. Fitted")   # residuals vs. fitted values
+plot(roughness_lm, which = 3, main = "Roughness Scale-Location Plot")   # scale-location plot
+```
+
+## Tension Strength Model
+
+```{r}
+tension_strength_lm <- lm(tension_strenght ~ layer_height + wall_thickness + infill_density + 
+    nozzle_temperature + bed_temperature + abs, data = df)
+summary(tension_strength_lm)
+
+# Residual Analysis for Reduced Model
+tens_resid <- resid(tension_strength_lm)
+hist(tens_resid, xlab = "residuals", 
+    main = paste("Residuals for the Reduced Tension Strength Model"),
+  breaks = c(-10, -7.5, -5, -2.5, 0, 2.5, 5, 7.5, 10, 12.5, 15))
+qqnorm(tens_resid, main = "Normal Q-Q Plot for Tension Strength Residuals", pch = 19, col = "blue")
+qqline(tens_resid, col = "red", lwd = 2)
+
+plot(tension_strength_lm, which = 1, main = "Tension Strength Residuals vs. Fitted")   # residuals vs. fitted values
+plot(tension_strength_lm, which = 3, main = "Tension Strength Scale-Location Plot")   # scale-location plot
+```
+
+# Appendix C: Point Selection Method (Code)
+
+```{r}
+#| echo: TRUE
+library(here)
+library(gt)
+# Create the data frame
+df1 <- read.csv(here('data.csv'))
+
+means_by_material <- df1 |>
+  group_by(material) |>
+  summarise(lh_bar = mean(layer_height),
+    nt_bar = mean(nozzle_temperature),
+    bt_bar = mean(bed_temperature),
+    ps_bar = mean(print_speed),
+    id_bar = mean(infill_density),
+    wall_thickness = mean(wall_thickness)
+  )
+
+# Layer Height
+lh_bar_abs <- means_by_material[[2]][1]
+lh_bar_pla <- means_by_material[[2]][2]
+
+# Nozzle Temperature
+nt_bar_abs <- means_by_material[[3]][1]
+nt_bar_pla <- means_by_material[[3]][2]
+
+# Bed Temperature
+bt_bar_abs <- means_by_material[[4]][1]
+bt_bar_pla <- means_by_material[[4]][2]
+
+# Print Speed
+ps_bar_abs <- means_by_material[[5]][1]
+ps_bar_pla <- means_by_material[[5]][2]
+
+# Infill Density
+id_bar_abs <- means_by_material[[6]][1]
+id_bar_pla <- means_by_material[[6]][2]
+
+# Wall Thickness
+wt_bar_abs <- means_by_material[[7]][1]
+wt_bar_pla <- means_by_material[[7]][2]
+```
+```{r}
+#| echo : TRUE
+gt(means_by_material)|>
+    tab_header(title = "Means by Material")
+```
+
+# Appendix D: The Classical Tolerance Interval (Code)
+## Elongation
+```{r}
+#| output: false
+#| echo: TRUE
+library(tolerance)
+
+### ------ Classical Tolerance Interval I (means, material = abs) ------ ###
+
+# construct new.x
+elongation_means_abs <- data.frame("layer_height" = lh_bar_abs, 
+    "nozzle_temperature" = nt_bar_abs,
+    'bed_temperature'= bt_bar_abs, 
+    "print_speed" = ps_bar_abs, 
+    "infill_density" = id_bar_abs, 
+    "abs" = c(1))
+
+# tolerance interval 1-α = 0.95
+elongation_ti_i_95 <- regtol.int(elongation_lm, 
+    new.x = elongation_means_abs, 
+    alpha = 0.05, 
+    P = 0.95, 
+    side = 2
+)
+elongation_ti_i_95
+# Result: y_hat: 1.3640000    lower_ti: 0.25173818      upper_ti: 2.476262
+
+# tolerance interval 1-α = 0.90
+elongation_ti_i_90 <- regtol.int(elongation_lm, 
+    new.x = elongation_means_abs, 
+    alpha = 0.10, 
+    P = 0.95, 
+    side = 2
+)
+elongation_ti_i_90
+# Result: y_hat: 1.3640000   lower_ti: 0.299554860      upper_ti: 2.428445
+
+
+### ------ Classical Tolerance Interval II (means, material = pla) ------ ###
+
+# construct new.x
+elongation_means_pla <- data.frame("layer_height" = lh_bar_pla, 
+    "nozzle_temperature" = nt_bar_pla,
+    'bed_temperature'= bt_bar_pla, 
+    "print_speed" = ps_bar_pla, 
+    "infill_density" = id_bar_pla, 
+    "abs" = c(0)
+)
+
+# tolerance interval 1-α = 0.95
+elongation_ti_ii_95 <- regtol.int(elongation_lm, 
+    new.x = elongation_means_pla, 
+    alpha = 0.05, 
+    P = 0.95, 
+    side = 2
+)
+elongation_ti_ii_95
+# Result: y_hat: 1.9800000    lower_ti: 0.86773818      upper_ti: 3.092262
+
+# tolerance interval 1-α = 0.90
+elongation_ti_ii_90 <- regtol.int(elongation_lm, 
+    new.x = elongation_means_pla, 
+    alpha = 0.10, 
+    P = 0.95, 
+    side = 2
+)
+elongation_ti_ii_90
+# Result: y_hat: 1.9800000   lower_ti: 0.915554860      upper_ti: 3.044445
+```
+
+## Roughness
+
+```{r}
+#| output: false
+#| echo: TRUE
+library(tolerance)
+
+### ------ Classical Tolerance Interval I (means, material = abs) ------ ###
+
+# construct new.x
+roughness_means_abs <- data.frame("layer_height" = lh_bar_abs, 
+    "nozzle_temperature" = nt_bar_abs,
+    'bed_temperature'= bt_bar_abs, 
+    "print_speed" = ps_bar_abs, 
+    "abs" = c(1)
+)
+
+# tolerance interval 1-α = 0.95
+roughness_ti_i_95 <- regtol.int(roughness_lm, 
+    new.x = roughness_means_abs, 
+    alpha = 0.05, 
+    P = 0.95, 
+    side = 2
+)
+roughness_ti_i_95
+# Result: y_hat: 191.38490    lower_ti: 113.928193     upper_ti: 268.84161
+
+# tolerance interval 1-α = 0.90
+roughness_ti_i_90 <- regtol.int(roughness_lm, 
+    new.x = roughness_means_abs, 
+    alpha = 0.10, 
+    P = 0.95, 
+    side = 2
+)
+roughness_ti_i_90
+# Result: y_hat: 191.38490    lower_ti: 117.301505     upper_ti: 265.46830
+
+
+### ------ Classical Tolerance Interval II (means, material = pla) ------ ###
+
+# construct new.x
+roughness_means_pla <- data.frame("layer_height" = lh_bar_pla, 
+    "nozzle_temperature" = nt_bar_pla,
+    'bed_temperature'= bt_bar_pla, 
+    "print_speed" = ps_bar_pla, 
+    "abs" = c(0)
+)
+
+# tolerance interval 1-α = 0.95
+roughness_ti_ii_95 <- regtol.int(roughness_lm, 
+    new.x = roughness_means_pla, 
+    alpha = 0.05, 
+    P = 0.95, 
+    side = 2
+)
+roughness_ti_ii_95
+# Result: y_hat: 145.66490     lower_ti: 68.208193     upper_ti: 223.12161
+
+# tolerance interval 1-α = 0.90
+roughness_ti_ii_90 <- regtol.int(roughness_lm, 
+    new.x = roughness_means_pla, 
+    alpha = 0.10, 
+    P = 0.95, 
+    side = 2
+)
+roughness_ti_ii_90
+# Result: y_hat: 145.66490     lower_ti: 71.581505     upper_ti: 219.74830
+```
+
+## Tension Strength
+
+```{r}
+#| output: false
+#| echo: TRUE
+library(tolerance)
+
+### ------ Classical Tolerance Interval I (means, material = abs) ------ ###
+
+# construct new.x
+tension_strength_means_abs <- data.frame("layer_height" = lh_bar_abs, 
+    "wall_thickness" = wt_bar_abs,
+    "infill_density" = id_bar_abs, 
+    "nozzle_temperature" = nt_bar_abs, 
+    "bed_temperature"= bt_bar_abs, 
+    "abs" = c(1)
+)
+
+# tolerance interval 1-α = 0.95
+tension_strength_ti_i_95 <- regtol.int(tension_strength_lm, 
+    new.x = tension_strength_means_abs, 
+    alpha = 0.05, 
+    P = 0.95, 
+    side = 2
+)
+tension_strength_ti_i_95
+# Result: y_hat: 17.520000     lower_ti: 4.1244080      upper_ti: 30.91559
+
+# tolerance interval 1-α = 0.90
+tension_strength_ti_i_90 <- regtol.int(tension_strength_lm, 
+    new.x = tension_strength_means_abs, 
+    alpha = 0.10, 
+    P = 0.95, 
+    side = 2
+)
+tension_strength_ti_i_90
+# Result: y_hat: 17.520000     lower_ti: 4.7002910      uppwer_ti: 30.33971
+
+
+### ------ Classical Tolerance Interval II (means, material = pla) ------ ###
+
+# construct new.x
+tension_strength_means_pla <- data.frame("layer_height" = lh_bar_pla, 
+    "wall_thickness" = wt_bar_pla,
+    "infill_density" = id_bar_pla, 
+    "nozzle_temperature" = nt_bar_pla, 
+    "bed_temperature"= bt_bar_pla, 
+    "abs" = c(0)
+)
+
+# tolerance interval 1-α = 0.95
+tension_strength_ti_ii_95 <- regtol.int(tension_strength_lm, 
+    new.x = tension_strength_means_pla, 
+    alpha = 0.05, 
+    P = 0.95, 
+    side = 2
+)
+tension_strength_ti_ii_95
+# Result: y_hat: 22.640000     lower_ti: 9.2444080      upper_ti: 36.03559
+
+# tolerance interval 1-α = 0.90
+tension_strength_ti_ii_95 <- regtol.int(tension_strength_lm, 
+    new.x = tension_strength_means_pla, 
+    alpha = 0.10, 
+    P = 0.95, 
+    side = 2
+)
+tension_strength_ti_ii_95
+# Result: y_hat: 22.640000     lower_ti: 9.8202910      upper_ti: 35.45971
+```
+
+# Appendix F: Parametric Bootstrap Tolerance Interval (Code)
+
+# Appendix G: Nonparametric Bootstrap Tolerance Interval (Code)
+
+
