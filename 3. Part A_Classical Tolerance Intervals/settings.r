@@ -35,7 +35,8 @@ means_by_material <- df |>
     nt_bar = mean(nozzle_temperature),
     bt_bar = mean(bed_temperature),
     ps_bar = mean(print_speed),
-    id_bar = mean(infill_density)
+    id_bar = mean(infill_density),
+    wall_thickness = mean(wall_thickness)
   )
 
 means_by_material
@@ -59,3 +60,7 @@ ps_bar_pla <- means_by_material[[5]][2]
 # Infill Density
 id_bar_abs <- means_by_material[[6]][1]
 id_bar_pla <- means_by_material[[6]][2]
+
+# Wall Thickness
+wt_bar_abs <- means_by_material[[7]][1]
+wt_bar_pla <- means_by_material[[7]][2]

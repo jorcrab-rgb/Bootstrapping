@@ -49,10 +49,10 @@ tension_strength_means_pla <- data.frame("layer_height" = lh_bar_pla, "wall_thic
 tension_strength_ti_ii_95 <- regtol.int(tension_strength_lm, new.x = tension_strength_means_pla, alpha = 0.05, 
   P = 0.95, side = 2)
 tension_strength_ti_ii_95
-# Result: y_hat: y_hat: 22.640000     lower_ti: 9.2444080      upper_ti: 36.03559
+# Result: y_hat: 22.640000     lower_ti: 9.2444080      upper_ti: 36.03559
 
 # tolerance interval 1-α = 0.90
 tension_strength_ti_ii_95 <- regtol.int(tension_strength_lm, new.x = tension_strength_means_pla, alpha = 0.10, 
   P = 0.95, side = 2)
 tension_strength_ti_ii_95
-# Result: y_hat: y_hat: 22.640000     lower_ti: 9.8202910      upper_ti: 35.45971
+# Result: y_hat: 22.640000     lower_ti: 9.8202910      upper_ti: 35.45971
