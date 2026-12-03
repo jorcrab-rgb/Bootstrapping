@@ -204,6 +204,10 @@ gt(means_by_material)|>
 
 ## Point Selection Method
 
+Before calculating our tolerance intervals, we had to choose a setting at which we would like to compute them. Since we noticed each material setting had different nozzle temperature and infill density settings on average, we decided to make a separate tolerance interval for each material. The other predictors were set to their mean value among that material's data points. We note that this is not one of our exact sample points, so it is an interpolated point.
+
+This method makes the assumption that the mean settings are in fact possible on the Ultimaker S5 3D printer, which we did not confirm. We note, however, that our code could easily be adjusted to any setting by an engineer wanting to use the code to construct tolerance intervals. 
+
 # The Classical Method
 
 # The Parametric Bootstrap Method
