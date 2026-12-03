@@ -399,11 +399,6 @@ id_bar_pla <- means_by_material[[6]][2]
 wt_bar_abs <- means_by_material[[7]][1]
 wt_bar_pla <- means_by_material[[7]][2]
 ```
-```{r}
-#| echo : TRUE
-gt(means_by_material)|>
-    tab_header(title = "Means by Material")
-```
 
 # Appendix D: The Classical Tolerance Interval (Code)
 ## Elongation
