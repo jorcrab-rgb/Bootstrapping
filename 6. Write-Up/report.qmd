@@ -1,9 +1,9 @@
 ---
 title: "Bootstrap Tolerance Intervals on a 3D Printing Dataset"
-subtitle: "Optional subtitle"
+subtitle: "STAT573 Final Project"
 author:
   - name: "Joella Crabtree, Henry Cahall, and Christopher Gowdy"
-    affiliation: "Portland State University STAT573"
+    affiliation: "Portland State University"
 date: today
 date-format: long
 abstract: |
@@ -24,7 +24,7 @@ format:
     linestretch: 1.15          # line spacing
     colorlinks: true           # clickable, colored cross-references and links
     fig-pos: "H"               # keep figures where they appear in the text
-
+bibliography: references.bib
 execute:
   echo: false                  # hide code
   warning: false               # hide warnings
@@ -37,10 +37,171 @@ execute:
 
 # Introduction
 
+
 # Background
+
+Tolerance intervals are used commonly in manufacturing and quality control data analysis. They give a statistical range that contains at least a specified proportion of a population with a given level of confidence. Traditionally, the methods available to construct these tolerance intervals depended on the data meeting certain normal-theory criterion: the residuals of a linear regression model should be normally distributed with equal variance (no pattern visible in residual plots). 
+
+In real datasets, these criterion are often not met perfectly. In these cases, are there other methods that may provide a more reliable tolerance interval? This project aims to explore this question by comparing the results of a classical, normal-theory tolerance interval to two bootstrap resampling methods, one parametric (re-sampling from a normal distribution), and one non-parametric (resampling from real residuals). 
+
 ## The Three Methods
+
+The classical, normal-theory method used in this project was developed by Derek S. Young in the paper Regression Tolerance Intervals [@young2013regression]. 
+
 ## Introduction to the Dataset
+
+For this project, we used the dataset "3D Printer Dataset for Mechanical Engineers," a publicly available dataset on Kaggle [@afumetto3dprinter]. According to the dataset's description, its purpose is to give curious students and researchers practice in finding relationships between the input parameters of 3D printers and the characteristics of the printed object. The dataset comes from research by the Mechanical Engineering Department of Selçuk University (Turkey), and is based on the Ultimaker S5 3D printer settings and filaments. 
+
+The dataset contains three response variables: elongation (breakage percentage in \%), roughness (surface roughness in $\mu$m), and tension strength (break resistance in MPa). Per their description, strength tests were carried out on a Sincotec GmbH tester.
+
+There are nine predictors: layer height (mm), wall thickness (mm), infill density (%), infill pattern (grid or honeycomb), nozzle temperature (°C), bed temperature (°C), print speed (mm/s), material (acrylonitrile butadiene styrene or polylactic acid) and fan speed (%).
+
+During initial data exploration, we found that bed temperature and fan speed were perfectly correlated, so we did not use fan speed in any of the final linear regression models. 
+
+The dataset contains 50 rows, one per unique sample setting. It was a designed experiment with no replications, but it is not a full factorial design, i.e., the levels of each variable do not appear equally often with each other variable's settings. This will be important in the interpretation of our linear regression models later. 
+
 ## Linear Model Selection Process and Resulting LSRMs
+
+Before beginning the model selection process, we started with an exploration of the dataset. We plotted each predictor vs. each response variable and noted down any patterns or lack thereof. We referenced these plots again after selecting our final, reduced models, ensuring that the final models were intuitively sensible. 
+
+Most of the models did not include interaction terms, since to include every possible interaction in the pre-backwards selection models would have caused our program to crash. Instead, we again referenced the earlier predictor vs. response plots and asked whether there appeared to be any obvious interactions we would like to check. This is how the final linear model for the response variable roughness ended up including some interactions between print speed and other predictors. Otherwise, each initial model only included the nine predictors listed above. 
+
+Akaike information criterion (AIC) backwards selection was used to reduce the number of predictors in each model. This method was chosen since it penalizes for overly complex models, and we want to avoid over-fitting. Here are the final linear regression models for each response variable: 
+
+### Elongation Model
+
+$$ 
+\begin{align*}
+\hat{y}_{elongation} = &17.20 + 6.08*\text{layer height} + 0.01*\text{infill density} - 0.11*\text{nozzle temperature} \\& + 0.11*\text{bed temperature} - 0.005 \text{print speed} + 1.82 * \text{material}
+\end{align*}
+$$
+\begin{center}
+Multiple R-Squared: 0.7053, Adjusted R-Squared: 0.6642 \newline
+F-Statistic: 17.15 on 6 and 43 DF, p-value $< 5.335 \times 10^{-10}$ \newline
+Each predictor was statistically significant at $\alpha = 0.05$. \newline
+\end{center}
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+library(dplyr)
+library(here)
+# Create the data frame
+df <- read.csv(here('data.csv'))
+# Encode variables as binary
+honeycomb <- as.numeric(df$infill_pattern == 'honeycomb')
+abs <- as.numeric(df$material == 'abs')
+# Remove fan_speed, as it is nearly perfectly correlated with bed_temperature
+df <- df |> 
+  select(-material, -infill_pattern, -fan_speed) |>
+  mutate('honeycomb' = honeycomb, "abs" = abs) 
+
+elongation_lm <- lm(elongation ~ layer_height + infill_density + nozzle_temperature + bed_temperature + print_speed + abs, data  = df)
+
+# Residual Analysis for Reduced Model
+elong_resid <- resid(elongation_lm)
+hist(elong_resid, xlab = "residuals", 
+    main = paste("Residuals for the Elongation Model"), 
+  breaks = c(-1.25, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1))
+qqnorm(elong_resid, main = "Normal Q-Q Plot for Elongation Residuals", pch = 19, col = "blue")
+qqline(elong_resid, col = "red", lwd = 2)
+```
+
+### Roughness Model
+
+$$
+\begin{align*}
+\hat{y}_{roughness} = &-1547 + 2116*\text{layer height} + 12.27*\text{nozzle temperature} - 15.81*\text{bed temperature} \\
+& - 6.153*\text{print speed} - 294.2*\text{material} - 19.76*\text{layer height}*\text{print speed} \\
+& + 0.0392*\text{nozzle temperature}*\text{print speed}
+\end{align*}
+$$
+\begin{center}
+Multiple R-Squared: 0.9121, Adjusted R-Squared: 0.8975 \newline
+F-Statistic: 62.26 on 7 and 42 DF, p-value $< 2.2 \times 10^{-16}$ \newline
+Each predictor was statistically significant at $\alpha = 0.05$. \newline
+\end{center}
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+# Reduced Model
+roughness_lm <- lm(roughness ~ layer_height + nozzle_temperature + bed_temperature + 
+    print_speed + abs + layer_height:print_speed + nozzle_temperature:print_speed, data = df)
+
+# Residual Analysis for Reduced Model
+rough_resid <- resid(roughness_lm)
+hist(rough_resid, xlab = "residuals", 
+    main = paste("Residuals for the Roughness Model"),
+  breaks = c(-70, -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60, 70, 80))
+qqnorm(rough_resid, main = "Normal Q-Q Plot for Roughness Residuals", pch = 19, col = "blue")
+qqline(rough_resid, col = "red", lwd = 2)
+```
+
+### Tension Strength Model
+
+$$
+\begin{align*}
+\hat{y}_{tension\ strength} = &149.92 + 56.37*\text{layer height} + 1.11*\text{wall thickness} + 0.166*\text{infill density} \\
+& - 1.03*\text{nozzle temperature} + 0.98*\text{bed temperature} + 17.10*\text{material}
+\end{align*}
+$$
+\begin{center}
+Multiple R-Squared: 0.6667, Adjusted R-Squared: 0.6201 \newline
+F-Statistic: 14.33 on 6 and 43 DF, p-value $6.783 \times 10^{-9}$ \newline
+Each predictor was statistically significant at $\alpha = 0.05$. \newline
+\end{center}
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+tension_strength_lm <- lm(tension_strenght ~ layer_height + wall_thickness + infill_density + 
+    nozzle_temperature + bed_temperature + abs, data = df)
+
+# Residual Analysis for Reduced Model
+tens_resid <- resid(tension_strength_lm)
+hist(tens_resid, xlab = "residuals", 
+    main = paste("Residuals for the Reduced Tension Strength Model"),
+  breaks = c(-10, -7.5, -5, -2.5, 0, 2.5, 5, 7.5, 10, 12.5, 15))
+qqnorm(tens_resid, main = "Normal Q-Q Plot for Tension Strength Residuals", pch = 19, col = "blue")
+qqline(tens_resid, col = "red", lwd = 2)
+```
+
+### Interpretation
+
+We must be clear that our interpretation of these models requires some nuance. The main effects may be partially confounded with one another if their settings tended to change together. As an example, different materials tended to be run with different settings. Table 1 shows the means of the other settings separately for each material type. Notice that the mean nozzle temperature is lower for polylactic acid (PLA) than acrylonitrile butadiene styrene (ABS), as is the infill density.
+
+While we removed a variable in advance (fan speed) due to being perfectly correlated with another variable (bed temperature), some of the other variables are still somewhat correlated with each other. The individual coefficients cannot be interpreted as precisely as in fully balanced designs. 
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+library(gt)
+library(dplyr)
+df1 <- read.csv(here('data.csv'))
+
+means_by_material <- df1 |>
+  group_by(material) |>
+  summarise(lh_bar = mean(layer_height),
+    nozzle_temp = mean(nozzle_temperature),
+    bed_temp = mean(bed_temperature),
+    print_speed = mean(print_speed),
+    infill_density = mean(infill_density),
+    wall_thickness = mean(wall_thickness)
+  )
+
+gt(means_by_material)|>
+    tab_header(title = "Table 1: Means by Material")
+```
+
 ## Point Selection Method
 
 # The Classical Method
@@ -54,6 +215,8 @@ execute:
 # Conclusions
 
 # References
+::: {#refs}
+:::
 
 # Appendix A: The Dataset
 Data sourced from https://www.kaggle.com/datasets/afumetto/3dprinter. The variables are:
