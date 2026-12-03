@@ -37,9 +37,6 @@ execute:
 
 # Introduction
 
-
-# Background
-
 Tolerance intervals are used commonly in manufacturing and quality control data analysis. They give a statistical range that contains at least a specified proportion of a population with a given level of confidence. Traditionally, the methods available to construct these tolerance intervals depended on the data meeting certain normal-theory criterion: the residuals of a linear regression model should be normally distributed with equal variance (no pattern visible in residual plots). 
 
 In real datasets, these criterion are often not met perfectly. In these cases, are there other methods that may provide a more reliable tolerance interval? This project aims to explore this question by comparing the results of a classical, normal-theory tolerance interval to two bootstrap resampling methods, one parametric (re-sampling from a normal distribution), and one non-parametric (resampling from real residuals). 
@@ -179,28 +176,12 @@ We must be clear that our interpretation of these models requires some nuance. T
 
 While we removed a variable in advance (fan speed) due to being perfectly correlated with another variable (bed temperature), some of the other variables are still somewhat correlated with each other. The individual coefficients cannot be interpreted as precisely as in fully balanced designs. 
 
-```{r}
-#| output: true
-#| echo: false
-#| fig-align: center
-#| out-width: "70%"
-library(gt)
-library(dplyr)
-df1 <- read.csv(here('data.csv'))
+| Material | Layer height (mm) | Nozzle temp. (°C) | Bed temp. (°C) | Print speed (mm/s) | Infill density (%) | Wall thickness (mm) |
+|----------|------------------:|------------------:|---------------:|-------------------:|-------------------:|--------------------:|
+| ABS      | 0.106             | 233               | 70             | 64                 | 60.0               | 4.88                |
+| PLA      | 0.106             | 210               | 70             | 64                 | 46.8               | 5.56                |
 
-means_by_material <- df1 |>
-  group_by(material) |>
-  summarise(lh_bar = mean(layer_height),
-    nozzle_temp = mean(nozzle_temperature),
-    bed_temp = mean(bed_temperature),
-    print_speed = mean(print_speed),
-    infill_density = mean(infill_density),
-    wall_thickness = mean(wall_thickness)
-  )
-
-gt(means_by_material)|>
-    tab_header(title = "Table 1: Means by Material")
-```
+: Mean settings by material {#tbl-means-material}
 
 ## Point Selection Method
 
@@ -209,6 +190,63 @@ Before calculating our tolerance intervals, we had to choose a setting at which 
 This method makes the assumption that the mean settings are in fact possible on the Ultimaker S5 3D printer, which we did not confirm. We note, however, that our code could easily be adjusted to any setting by an engineer wanting to use the code to construct tolerance intervals. 
 
 # The Classical Method
+
+## The Theory
+
+For the classical tolerance intervals, we use the r package \texttt{tolerance} [@young2010tolerance]. This method assumes normally distributed error terms with mean zero and variance $\sigma^2$. This is key. We saw in Section 1.3 that our residuals were not perfectly normally distributed.
+
+A $[100 \times (1- \alpha)\%]/[100 \times P\%]$ two-sided tolerance interval for a least squares regression model, for the observation $i$, is given by:
+
+$$
+\begin{align}
+L = \hat{y_i} - \hat{\sigma}k_{2,i} \\
+U = \hat{y_i} + \hat{\sigma}k_{2,i} 
+\end{align}
+$$
+
+
+Let $f = n-p$, where $n$ is the number of samples and $p$ is the number of predictors plus one (for the intercept). Then $k_{2,i}$ is estimated using the formula:
+
+$$
+\begin{equation}
+k_{2,i} = \sqrt{\frac{f \chi^2_{1;P} (\frac{1}{n^*_i})}{\chi^2_{f;\alpha}}}
+\end{equation}
+$$
+
+
+
+
+
+where $\chi^2_{d;\alpha}(\delta)$ is the $\alpha$-th quantile of a noncentral chi-squared distribution with $d$ degrees of freedom and noncentrality parameter $\delta$. $n^*_i$ is the "effective number of observations," meaning that dividing the variance of a single observation by $n^*_i$ gives the variance of the fitted value $\hat{y}_i$.
+
+## Results for the Classical Method 
+
+### Elongation
+
+| Material | Setting   | $\hat{y}$ | 95% confidence, $P = 0.95$ | 90% confidence, $P = 0.95$ |
+|----------|-----------|-----------|----------------------------|----------------------------|
+| ABS      | ABS means | 1.364     | (0.252, 2.476)             | (0.300, 2.428)             |
+| PLA      | PLA means | 1.980     | (0.868, 3.092)             | (0.916, 3.044)             |
+
+: Classical tolerance intervals for elongation (%) {#tbl-elong-ti}
+
+### Roughness 
+
+| Material | Setting   | $\hat{y}$ | 95% confidence, $P = 0.95$ | 90% confidence, $P = 0.95$ |
+|----------|-----------|-----------|----------------------------|----------------------------|
+| ABS      | ABS means | 191.38    | (113.93, 268.84)           | (117.30, 265.47)           |
+| PLA      | PLA means | 145.66    | (68.21, 223.12)            | (71.58, 219.75)            |
+
+: Classical tolerance intervals for roughness (µm) {#tbl-rough-ti}
+
+### Tension Strength
+
+| Material | Setting   | $\hat{y}$ | 95% confidence, $P = 0.95$ | 90% confidence, $P = 0.95$ |
+|----------|-----------|-----------|----------------------------|----------------------------|
+| ABS      | ABS means | 17.52     | (4.12, 30.92)              | (4.70, 30.34)              |
+| PLA      | PLA means | 22.64     | (9.24, 36.04)              | (9.82, 35.46)              |
+
+: Classical tolerance intervals for tension strength (MPa) {#tbl-tension-ti}
 
 # The Parametric Bootstrap Method
 
@@ -567,13 +605,13 @@ tension_strength_ti_ii_95
 # Result: y_hat: 22.640000     lower_ti: 9.2444080      upper_ti: 36.03559
 
 # tolerance interval 1-α = 0.90
-tension_strength_ti_ii_95 <- regtol.int(tension_strength_lm, 
+tension_strength_ti_ii_90 <- regtol.int(tension_strength_lm, 
     new.x = tension_strength_means_pla, 
     alpha = 0.10, 
     P = 0.95, 
     side = 2
 )
-tension_strength_ti_ii_95
+tension_strength_ti_ii_90
 # Result: y_hat: 22.640000     lower_ti: 9.8202910      upper_ti: 35.45971
 ```
 
