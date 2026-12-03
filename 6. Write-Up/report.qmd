@@ -43,7 +43,7 @@ In real datasets, these criterion are often not met perfectly. In these cases, a
 
 ## The Three Methods
 
-The classical, normal-theory method used in this project was developed by Derek S. Young in the paper Regression Tolerance Intervals [@young2013regression]. 
+The classical, normal-theory method used in this project was developed by Derek S. Young in the paper Regression Tolerance Intervals [@young2013regression]. This method assumes normally distributed error terms with mean zero and variance $\sigma^2$. The second and third methods used are the parametric boostrap and nonparametric bootstrap, both introduced in Bootstrap Tolerance Intervals for Linear Regrssion Models [@abdelkarim2023]. The parametric bootstrap method assumes normally distributed errors, while the nonparametric method does not. Thus, we pay close attention to the residual analyses of our least squares regression models and examine the different tolerance intervals produced by each method. 
 
 ## Introduction to the Dataset
 
@@ -63,7 +63,7 @@ Before beginning the model selection process, we started with an exploration of 
 
 Most of the models did not include interaction terms, since to include every possible interaction in the pre-backwards selection models would have caused our program to crash. Instead, we again referenced the earlier predictor vs. response plots and asked whether there appeared to be any obvious interactions we would like to check. This is how the final linear model for the response variable roughness ended up including some interactions between print speed and other predictors. Otherwise, each initial model only included the nine predictors listed above. 
 
-Akaike information criterion (AIC) backwards selection was used to reduce the number of predictors in each model. This method was chosen since it penalizes for overly complex models, and we want to avoid over-fitting. Here are the final linear regression models for each response variable: 
+Akaike information criterion (AIC) backwards selection was used to reduce the number of predictors in each model. This method was chosen since it penalizes for overly complex models, and we wanted to avoid over-fitting. Here are the final linear regression models for each response variable: 
 
 ### Elongation Model
 
@@ -217,7 +217,7 @@ $$
 
 
 
-where $\chi^2_{d;\alpha}(\delta)$ is the $\alpha$-th quantile of a noncentral chi-squared distribution with $d$ degrees of freedom and noncentrality parameter $\delta$. $n^*_i$ is the "effective number of observations," meaning that dividing the variance of a single observation by $n^*_i$ gives the variance of the fitted value $\hat{y}_i$.
+where $\chi^2_{d;\alpha}(\delta)$ is the $\alpha$-th quantile of a noncentral chi-squared distribution with $d$ degrees of freedom and noncentrality parameter $\delta$. $n^*_i = [s / s(\hat{y}_i)]^2$ is the "effective number of observations," meaning that dividing the variance of a single observation by $n^*_i$ gives the variance of the fitted value $\hat{y}_i$.
 
 ## Results for the Classical Method 
 
