@@ -9,6 +9,8 @@ elongation_reduced <- lm(
 
 ### --- NONPARAMETRIC TOLERANCE INTERVALS --- ###
 # Calculate tolerance intervals for both materials
+set.seed(573)
+
 elongation_nonparametric <- nonparametric_ti(
   model = elongation_reduced,
   data = df,
@@ -19,7 +21,7 @@ elongation_nonparametric <- nonparametric_ti(
 )
 print(elongation_nonparametric$intervals)
 # Results (95% population coverage):
-# ABS 95% confidence: (0.335334, 2.391241)
-# ABS 90% confidence: (0.379526, 2.347049)
-# PLA 95% confidence: (0.950124, 3.007203)
-# PLA 90% confidence: (0.994342, 2.962986)
+# ABS, 95% confidence: (0.337924, 2.391279)
+# ABS, 90% confidence: (0.382061, 2.347142)
+# PLA, 95% confidence: (0.954842, 3.007852)
+# PLA, 90% confidence: (0.998972, 2.963722)
