@@ -9,6 +9,8 @@ tens_reduced <- lm(
 
 ### --- NONPARAMETRIC TOLERANCE INTERVALS --- ###
 # Calculate tolerance intervals for both materials
+set.seed(573)
+
 tension_nonparametric <- nonparametric_ti(
   model = tens_reduced,
   data = df,
@@ -19,7 +21,7 @@ tension_nonparametric <- nonparametric_ti(
 )
 print(tension_nonparametric$intervals)
 # Results (95% population coverage):
-# ABS, 95% confidence: (5.141334, 29.888588)
-# ABS, 90% confidence: (5.673282, 29.356640)
-# PLA, 95% confidence: (10.314008, 35.037878)
-# PLA, 90% confidence: (10.845453, 34.506432)
+# ABS, 95% confidence: (5.166231, 29.884560)
+# ABS, 90% confidence: (5.697558, 29.353230)
+# PLA, 95% confidence: (10.294299, 35.017450)
+# PLA, 90% confidence: (10.825729, 34.486020)
