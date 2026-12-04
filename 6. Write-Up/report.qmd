@@ -905,88 +905,12 @@ tension_parametric$intervals
 
 # Appendix G: Nonparametric Bootstrap Tolerance Interval (Code)
 
-## Data Preprocessing and Predictor Settings
-
-```{r}
-#| output: false
-#| echo: TRUE
-
-library(dplyr)
-library(here)
-
-### --- DATA FRAME SET UP --- ###
-df <- read.csv(here('data.csv'))
-
-intercept <- c(1)
-honeycomb <- as.numeric(df$infill_pattern == "honeycomb")
-abs <- as.numeric(df$material == "abs")
-
-df <- df |>
-  select(-material, -infill_pattern, -fan_speed) |>
-  mutate(intercept = intercept,
-         honeycomb = honeycomb,
-         abs = abs)
-
-### --- MEAN PREDICTOR VALUES BY MATERIAL --- ###
-means_by_material <- df |>
-  group_by(abs) |>
-  summarise(
-    lh_bar = mean(layer_height),
-    wt_bar = mean(wall_thickness),
-    nt_bar = mean(nozzle_temperature),
-    bt_bar = mean(bed_temperature),
-    ps_bar = mean(print_speed),
-    id_bar = mean(infill_density)
-  )
-print(means_by_material)
-
-### --- ABS PREDICTOR SETTINGS --- ###
-means_abs <- data.frame(
-  layer_height = means_by_material$lh_bar[means_by_material$abs == 1],
-  wall_thickness = means_by_material$wt_bar[means_by_material$abs == 1],
-  nozzle_temperature = means_by_material$nt_bar[means_by_material$abs == 1],
-  bed_temperature = means_by_material$bt_bar[means_by_material$abs == 1],
-  print_speed = means_by_material$ps_bar[means_by_material$abs == 1],
-  infill_density = means_by_material$id_bar[means_by_material$abs == 1],
-  abs = 1
-)
-
-### --- PLA PREDICTOR SETTINGS --- ###
-means_pla <- data.frame(
-  layer_height = means_by_material$lh_bar[means_by_material$abs == 0],
-  wall_thickness = means_by_material$wt_bar[means_by_material$abs == 0],
-  nozzle_temperature = means_by_material$nt_bar[means_by_material$abs == 0],
-  bed_temperature = means_by_material$bt_bar[means_by_material$abs == 0],
-  print_speed = means_by_material$ps_bar[means_by_material$abs == 0],
-  infill_density = means_by_material$id_bar[means_by_material$abs == 0],
-  abs = 0
-)
-
-# Combine predictor settings for both materials
-means_combined <- rbind(means_abs, means_pla)
-print(means_combined)
-
-### --- TOLERANCE INTERVAL PARAMETERS --- ###
-# Population coverage
-P <- 0.95
-
-# Significance levels for 95% and 90% confidence
-alpha_95 <- 0.05
-alpha_90 <- 0.10
-
-### ------ BOOTSTRAP PARAMETERS --- ###
-B <- 5000
-set.seed(573)
-```
-
-
 ## Nonparametric Bootstrap Function
 
 ```{r}
 #| output: false
 #| echo: TRUE
 
-# Nonparametric Bootstrap Tolerance Intervals
 # Based on Abdel-Karim (2023), Section 3.2
 # Equations (3.1)-(3.7), pp. 145-146
 
@@ -994,18 +918,15 @@ nonparametric_ti <- function(model, data, newdata,
                              B = 5000, P = 0.95,
                              alpha = c(0.05, 0.10)) {
 
-  # Original regression quantities
   yhat <- fitted(model)
   r <- resid(model)
   n <- length(r)
   df_resid <- df.residual(model)
   response <- all.vars(formula(model))[1]
 
-  # Storage for bootstrap predictions and residual SDs
   yhatstar <- matrix(0, nrow = B, ncol = nrow(newdata))
   Sstar <- rep(0, B)
 
-  # Resample residuals and refit the model B times
   for (j in 1:B) {
     rstar <- sample(r, n, replace = TRUE)
     ystar <- yhat + rstar
@@ -1013,32 +934,28 @@ nonparametric_ti <- function(model, data, newdata,
     datastar[[response]] <- ystar
     modelstar <- lm(formula(model), data = datastar)
 
-    # Bootstrap predictions (Equation 3.1) and residual SDs
     yhatstar[j, ] <- predict(modelstar, newdata = newdata)
     Sstar[j] <- sqrt(sum(resid(modelstar)^2) / df_resid)
   }
 
-  # Mean predictions, standard errors, and mean residual SD
   yhatbar <- colMeans(yhatstar)       # Equation 3.2
   SE <- apply(yhatstar, 2, sd)        # Equation 3.3
   Sbar <- mean(Sstar)                 # Equation 3.5
 
-  # Effective sample size (Equation 3.7)
-  N_eff <- (Sbar / SE)^2
+  N_eff <- (Sbar / SE)^2             # Equation 3.7
   inv_N_eff <- 1 / N_eff
 
-  # Calculate tolerance intervals for both confidence levels
   results <- data.frame()
 
   for (a in alpha) {
 
-    # Tolerance factor (Equation 3.6)
+    # Equation 3.6
     K <- sqrt(
       df_resid * qchisq(P, df = 1, ncp = inv_N_eff) /
       qchisq(a, df = df_resid)
     )
 
-    # Tolerance interval bounds (Equation 3.4)
+    # Equation 3.4
     lower <- yhatbar - K * Sbar
     upper <- yhatbar + K * Sbar
 
@@ -1076,33 +993,17 @@ nonparametric_ti <- function(model, data, newdata,
 #| output: false
 #| echo: TRUE
 
-# Nonparametric Bootstrap Tolerance Intervals for Roughness
-### --- REDUCED MODEL --- ###
-# Fit the reduced roughness model
-rough_reduced <- lm(
-  roughness ~ layer_height + nozzle_temperature + bed_temperature +
-    print_speed + abs + layer_height:print_speed +
-    nozzle_temperature:print_speed,
-  data = df
-)
+set.seed(573)
 
-### --- NONPARAMETRIC TOLERANCE INTERVALS --- ###
-# Calculate tolerance intervals for both materials
 rough_nonparametric <- nonparametric_ti(
-  model = rough_reduced,
+  model = roughness_lm,
   data = df,
   newdata = means_combined,
   B = B,
   P = P,
   alpha = c(alpha_95, alpha_90)
 )
-
-print(rough_nonparametric$intervals)
-# Results (95% population coverage):
-# ABS, 95% confidence: (120.847, 262.039)
-# ABS, 90% confidence: (123.921, 258.965)
-# PLA, 95% confidence: (75.037, 216.209)
-# PLA, 90% confidence: (78.111, 213.135)
+rough_nonparametric$intervals
 ```
 
 
@@ -1112,32 +1013,17 @@ print(rough_nonparametric$intervals)
 #| output: false
 #| echo: TRUE
 
-# Nonparametric Bootstrap Tolerance Intervals for Elongation
-### --- REDUCED MODEL --- ###
-# Fit the reduced elongation model
-elongation_reduced <- lm(
-  elongation ~ layer_height + infill_density +
-    nozzle_temperature + bed_temperature + print_speed + abs,
-  data = df
-)
+set.seed(573)
 
-### --- NONPARAMETRIC TOLERANCE INTERVALS --- ###
-# Calculate tolerance intervals for both materials
 elongation_nonparametric <- nonparametric_ti(
-  model = elongation_reduced,
+  model = elongation_lm,
   data = df,
   newdata = means_combined,
   B = B,
   P = P,
   alpha = c(alpha_95, alpha_90)
 )
-
-print(elongation_nonparametric$intervals)
-# Results (95% population coverage):
-# ABS, 95% confidence: (0.335334, 2.391241)
-# ABS, 90% confidence: (0.379526, 2.347049)
-# PLA, 95% confidence: (0.950124, 3.007203)
-# PLA, 90% confidence: (0.994342, 2.962986)
+elongation_nonparametric$intervals
 ```
 
 
@@ -1147,30 +1033,15 @@ print(elongation_nonparametric$intervals)
 #| output: false
 #| echo: TRUE
 
-# Nonparametric Bootstrap Tolerance Intervals for Tension Strength
-### --- REDUCED MODEL --- ###
-# Fit the reduced tension strength model
-tens_reduced <- lm(
-  tension_strenght ~ layer_height + wall_thickness +
-    infill_density + nozzle_temperature + bed_temperature + abs,
-  data = df
-)
+set.seed(573)
 
-### --- NONPARAMETRIC TOLERANCE INTERVALS --- ###
-# Calculate tolerance intervals for both materials
 tension_nonparametric <- nonparametric_ti(
-  model = tens_reduced,
+  model = tension_strength_lm,
   data = df,
   newdata = means_combined,
   B = B,
   P = P,
   alpha = c(alpha_95, alpha_90)
 )
-
-print(tension_nonparametric$intervals)
-# Results (95% population coverage):
-# ABS, 95% confidence: (5.141334, 29.888588)
-# ABS, 90% confidence: (5.673282, 29.356640)
-# PLA, 95% confidence: (10.314008, 35.037878)
-# PLA, 90% confidence: (10.845453, 34.506432)
+tension_nonparametric$intervals
 ```
