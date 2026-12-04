@@ -324,6 +324,9 @@ where $\chi^2_{d;\alpha}(\delta)$ is the $\alpha$-th quantile of a noncentral ch
 
 
 
+
+
+
 # The Nonparametric Bootstrap Method
 
 ## The Theory
@@ -358,8 +361,8 @@ All tolerance intervals were constructed with population coverage $P = 0.95$ at 
 
 | Material | Setting | $\bar{\hat{y}}^*$ | 95% confidence, $P=0.95$ | 90% confidence, $P=0.95$ |
 |---|---|---:|---|---|
-| ABS | ABS means | 1.363 | (0.335, 2.391) | (0.380, 2.347) |
-| PLA | PLA means | 1.979 | (0.950, 3.007) | (0.994, 2.963) |
+| ABS | ABS means | 1.365 | (0.338, 2.391) | (0.382, 2.347) |
+| PLA | PLA means | 1.981 | (0.955, 3.008) | (0.999, 2.964) |
 
 : Nonparametric bootstrap tolerance intervals for elongation (%) {#tbl-elong-np-ti}
 
@@ -376,10 +379,12 @@ All tolerance intervals were constructed with population coverage $P = 0.95$ at 
 
 | Material | Setting | $\bar{\hat{y}}^*$ | 95% confidence, $P=0.95$ | 90% confidence, $P=0.95$ |
 |---|---|---:|---|---|
-| ABS | ABS means | 17.51 | (5.14, 29.89) | (5.67, 29.36) |
-| PLA | PLA means | 22.68 | (10.31, 35.04) | (10.85, 34.51) |
+| ABS | ABS means | 17.53 | (5.17, 29.88) | (5.70, 29.35) |
+| PLA | PLA means | 22.66 | (10.29, 35.02) | (10.83, 34.49) |
 
 : Nonparametric bootstrap tolerance intervals for tension strength (MPa) {#tbl-tens-np-ti}
+
+
 
 
 
@@ -986,6 +991,26 @@ nonparametric_ti <- function(model, data, newdata,
 }
 ```
 
+## Elongation
+
+```{r}
+#| output: false
+#| echo: TRUE
+
+set.seed(573)
+
+elongation_nonparametric <- nonparametric_ti(
+  model = elongation_lm,
+  data = df,
+  newdata = means_combined,
+  B = B,
+  P = P,
+  alpha = c(alpha_95, alpha_90)
+)
+elongation_nonparametric$intervals
+```
+
+
 
 ## Roughness
 
@@ -1006,25 +1031,6 @@ rough_nonparametric <- nonparametric_ti(
 rough_nonparametric$intervals
 ```
 
-
-## Elongation
-
-```{r}
-#| output: false
-#| echo: TRUE
-
-set.seed(573)
-
-elongation_nonparametric <- nonparametric_ti(
-  model = elongation_lm,
-  data = df,
-  newdata = means_combined,
-  B = B,
-  P = P,
-  alpha = c(alpha_95, alpha_90)
-)
-elongation_nonparametric$intervals
-```
 
 
 ## Tension Strength
