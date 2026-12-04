@@ -308,7 +308,7 @@ where $\chi^2_{d;\alpha}(\delta)$ is the $\alpha$-th quantile of a noncentral ch
 
 | Material | Setting   | $\hat{y}$ | 95% confidence, $P = 0.95$ | 90% confidence, $P = 0.95$ |
 |----------|-----------|-----------|----------------------------|----------------------------|
-| ABS      | ABS means | 191.38    | (268.396, 154.156)         | (117.597, 265.039)         |
+| ABS      | ABS means | 191.38    | (154.156, 268.396)         | (117.597, 265.039)         |
 | PLA      | PLA means | 145.66    | (68.480, 222.722)          | (71.839, 219.363)          |
 
 : Parametric bootstrap tolerance intervals for roughness (µm) {#tbl-rough-ti}
@@ -325,6 +325,63 @@ where $\chi^2_{d;\alpha}(\delta)$ is the $\alpha$-th quantile of a noncentral ch
 
 
 # The Non-parametric Bootstrap Method
+
+## The Theory
+
+For the nonparametric bootstrap tolerance intervals, we use the method introduced by Abdel-Karim [@abdelkarim2023]. While the parametric bootstrap method generates errors from a fitted normal distribution, the nonparametric method resamples directly from the residuals of the original regression model.
+
+For each bootstrap iteration, we sample $n$ residuals with replacement from the original residuals and construct a new set of response values:
+
+$$
+y^*_{j,b} = \hat{y}_j + e^*_{j,b}, \qquad j = 1,\ldots,n
+$$
+
+where $\hat{y}_j$ is the original fitted response and $e^*_{j,b}$ is a resampled residual from bootstrap iteration $b$. The regression model is then refitted using the new response values and the original predictor values.
+
+As with the parametric method, we use $B = 5000$ bootstrap replicates to estimate the mean prediction, standard error of the predictions, and mean residual standard deviation. The two-sided tolerance interval is then constructed as follows:
+
+$$
+\begin{align}
+L &= \bar{\hat{y}}^*_i - \bar{S}^* K_i \\
+U &= \bar{\hat{y}}^*_i + \bar{S}^* K_i
+\end{align}
+$$
+
+Although we resample directly from the observed residuals without assuming normality, we use the same formula for the tolerance factor $K_i$ as in the parametric method.
+
+
+## Results for the Nonparametric Bootstrap Method
+
+All tolerance intervals were constructed with population coverage $P = 0.95$ at confidence levels of 90% and 95%.
+
+### Elongation
+
+| Material | Setting | $\bar{\hat{y}}^*$ | 95% confidence, $P=0.95$ | 90% confidence, $P=0.95$ |
+|---|---|---:|---|---|
+| ABS | ABS means | 1.363 | (0.335, 2.391) | (0.380, 2.347) |
+| PLA | PLA means | 1.979 | (0.950, 3.007) | (0.994, 2.963) |
+
+: Nonparametric bootstrap tolerance intervals for elongation (%) {#tbl-elong-np-ti}
+
+### Roughness
+
+| Material | Setting | $\bar{\hat{y}}^*$ | 95% confidence, $P=0.95$ | 90% confidence, $P=0.95$ |
+|---|---|---:|---|---|
+| ABS | ABS means | 191.44 | (120.85, 262.04) | (123.92, 258.96) |
+| PLA | PLA means | 145.62 | (75.04, 216.21) | (78.11, 213.13) |
+
+: Nonparametric bootstrap tolerance intervals for roughness ($\mu$m) {#tbl-rough-np-ti}
+
+### Tension Strength
+
+| Material | Setting | $\bar{\hat{y}}^*$ | 95% confidence, $P=0.95$ | 90% confidence, $P=0.95$ |
+|---|---|---:|---|---|
+| ABS | ABS means | 17.51 | (5.14, 29.89) | (5.67, 29.36) |
+| PLA | PLA means | 22.68 | (10.31, 35.04) | (10.85, 34.51) |
+
+: Nonparametric bootstrap tolerance intervals for tension strength (MPa) {#tbl-tens-np-ti}
+
+
 
 # Comparison of Results
 
