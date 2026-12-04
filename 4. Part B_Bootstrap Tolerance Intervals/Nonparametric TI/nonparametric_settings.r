@@ -62,5 +62,4 @@ alpha_95 <- 0.05
 alpha_90 <- 0.10
 
 ### ------ BOOTSTRAP PARAMETERS --- ###
-set.seed(573)
 B <- 5000
