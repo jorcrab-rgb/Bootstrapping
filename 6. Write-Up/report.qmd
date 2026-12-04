@@ -324,7 +324,7 @@ where $\chi^2_{d;\alpha}(\delta)$ is the $\alpha$-th quantile of a noncentral ch
 
 
 
-# The Non-parametric Bootstrap Method
+# The Nonparametric Bootstrap Method
 
 ## The Theory
 
