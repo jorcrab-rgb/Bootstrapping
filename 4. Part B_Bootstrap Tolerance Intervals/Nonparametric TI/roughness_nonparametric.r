@@ -10,6 +10,8 @@ rough_reduced <- lm(
 
 ### --- NONPARAMETRIC TOLERANCE INTERVALS --- ###
 # Calculate tolerance intervals for both materials
+set.seed(573)
+
 rough_nonparametric <- nonparametric_ti(
   model = rough_reduced,
   data = df,
