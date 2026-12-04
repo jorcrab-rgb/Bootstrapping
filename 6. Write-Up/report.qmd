@@ -248,7 +248,81 @@ where $\chi^2_{d;\alpha}(\delta)$ is the $\alpha$-th quantile of a noncentral ch
 
 : Classical tolerance intervals for tension strength (MPa) {#tbl-tension-ti}
 
+
+
+
+
 # The Parametric Bootstrap Method
+
+## The Theory
+
+For the parametric tolerance intervals, we utilize the regression tolerance interval framework from Abedl-Karim by replacing the standard error formulas with parametric bootstrap resampling. Similar to the classical method, this assumes the error terms are normally distributed with mean zero and constant variance of $\sigma^2$. Additionally, we simulate synthetic datasets from the fitted normal error distribution to estimate the variability in sampling of both the fitted response and residual standard deviation.
+
+For each bootstrap iteration, we generate parametric bootstrap errors, construct synthetic responses, and refit the regression model. From each model, we then extract the predicted value at the target predictor settings and the residual standard deviation. Across the $B = 5000$ replicates, we compute the mean prediction and mean residual standard deviation.
+
+$$
+\begin{align}
+\bar{\hat{y}}^*_i &= \frac{1}{B} \hat{y}^*_{i, B} \\
+\text{SE}(\hat{y}^*_i) &= \sqrt{\frac{1}{B - 1} \sum_{b=1}^{B} \left(\hat{y}^*_{i,b} - \bar{\hat{y}}^*_i\right)^2} \\
+\bar{S}^* &= \frac{1}{B} \sum_{b=1}^{B} S^*_b
+\end{align}
+$$
+
+
+A $[100 \times (1- \alpha)\%]/[100 \times P\%]$ two-sided parametric bootstrap tolerance interval for predictor setting $i$ is given by:
+
+$$
+\begin{align}
+L &= \bar{\hat{y}}^*_i - \bar{S}^* K_i \\
+U &= \bar{\hat{y}}^*_i + \bar{S}^* K_i
+\end{align}
+$$
+
+
+where the tolerance factor $K_i$ is computed using the bootstrap-estimated effective sample size $N^*_{\text{eff}, i} = \left[\bar{S}^* / \text{SE}(\hat{y}^*_i)\right]^2$
+
+$$
+\begin{equation}
+K_i = \sqrt{\frac{f \, \chi^2_{1;P}\left(\frac{1}{N^*_{\text{eff}, i}}\right)}{\chi^2_{f;\alpha}}}
+\end{equation}
+$$
+
+
+
+
+
+where $\chi^2_{d;\alpha}(\delta)$ is the $\alpha$-th quantile of a noncentral chi-squared distribution with $d$ degrees of freedom and noncentrality parameter $\delta$.
+
+## Results for the Parametric Bootstrap Method 
+
+### Elongation
+
+| Material | Setting   | $\hat{y}$ | 95% confidence, $P = 0.95$ | 90% confidence, $P = 0.95$ |
+|----------|-----------|-----------|----------------------------|----------------------------|
+| ABS      | ABS means | 1.364     | (0.256, 2.470)             | (0.304, 2.422)             |
+| PLA      | PLA means | 1.980     | (0.872, 3.086)             | (0.920, 3.039)             |
+
+: Parametric bootstrap tolerance intervals for elongation (%) {#tbl-elong-ti}
+
+### Roughness 
+
+| Material | Setting   | $\hat{y}$ | 95% confidence, $P = 0.95$ | 90% confidence, $P = 0.95$ |
+|----------|-----------|-----------|----------------------------|----------------------------|
+| ABS      | ABS means | 191.38    | (268.396, 154.156)         | (117.597, 265.039)         |
+| PLA      | PLA means | 145.66    | (68.480, 222.722)          | (71.839, 219.363)          |
+
+: Parametric bootstrap tolerance intervals for roughness (µm) {#tbl-rough-ti}
+
+### Tension Strength
+
+| Material | Setting   | $\hat{y}$ | 95% confidence, $P = 0.95$ | 90% confidence, $P = 0.95$ |
+|----------|-----------|-----------|----------------------------|----------------------------|
+| ABS      | ABS means | 17.52     | (4.19, 30.83)              | (4.76, 30.26)              |
+| PLA      | PLA means | 22.64     | (9.30, 35.96)              | (9.88, 35.39)              |
+
+: Parametric bootstrap tolerance intervals for tension strength (MPa) {#tbl-tension-ti}
+
+
 
 # The Non-parametric Bootstrap Method
 
