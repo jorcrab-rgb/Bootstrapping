@@ -685,6 +685,164 @@ tension_strength_ti_ii_90
 ```
 
 # Appendix F: Parametric Bootstrap Tolerance Interval (Code)
+## Bootstrap Tolerance Interval Function
+```{r}
+#| output: false
+#| echo: TRUE
+
+# Parametric Bootstrap Tolerance Intervals
+# Based on Abdel-Karim (2023) regression framework
+
+parametric_ti <- function(model, data, newdata,
+                          B = 5000, P = 0.95,
+                          alpha = c(0.05, 0.10)) {
+  
+  # Original regression quantities
+  yhat <- fitted(model)
+  r <- resid(model)
+  n <- length(r)
+  df_resid <- df.residual(model)
+  s_hat <- sqrt(sum(r^2) / df_resid)
+  response <- all.vars(formula(model))[1]
+  
+  # Storage for bootstrap predictions and residual SDs
+  yhatstar <- matrix(0, nrow = B, ncol = nrow(newdata))
+  Sstar <- rep(0, B)
+  
+  # Simulate parametric normal errors and refit the model B times
+  for (j in 1:B) {
+    rstar <- rnorm(n, mean = 0, sd = s_hat)
+    ystar <- yhat + rstar
+    datastar <- data
+    datastar[[response]] <- ystar
+    modelstar <- lm(formula(model), data = datastar)
+    
+    # Bootstrap predictions and residual SDs
+    yhatstar[j, ] <- predict(modelstar, newdata = newdata)
+    Sstar[j] <- sqrt(sum(resid(modelstar)^2) / df_resid)
+  }
+  
+  # Mean predictions, standard errors, and mean residual SD
+  yhatbar <- colMeans(yhatstar)
+  SE <- apply(yhatstar, 2, sd)
+  Sbar <- mean(Sstar)
+  
+  # Effective sample size
+  N_eff <- (Sbar / SE)^2
+  inv_N_eff <- 1 / N_eff
+  
+  # Calculate tolerance intervals for both confidence levels
+  results <- data.frame()
+  
+  for (a in alpha) {
+    
+    # Tolerance factor
+    K <- sqrt(
+      df_resid * qchisq(P, df = 1, ncp = inv_N_eff) /
+        qchisq(a, df = df_resid)
+    )
+    
+    # Tolerance interval bounds
+    lower <- yhatbar - K * Sbar
+    upper <- yhatbar + K * Sbar
+    
+    results <- rbind(results, data.frame(
+      Material = ifelse(newdata$abs == 1, "ABS", "PLA"),
+      Coverage = P,
+      Confidence = 1 - a,
+      yhat = predict(model, newdata = newdata),
+      yhatbar = yhatbar,
+      SE = SE,
+      Sbar = Sbar,
+      N_eff = N_eff,
+      K = K,
+      Lower = lower,
+      Upper = upper,
+      Width = upper - lower
+    ))
+  }
+  
+  rownames(results) <- NULL
+  
+  result <- list(
+    intervals = results,
+    yhatstar = yhatstar,
+    Sstar = Sstar
+  )
+  return(result)
+}
+
+# Construct combined predictor settings from Appendix C variables
+means_combined <- data.frame(
+  layer_height = c(lh_bar_abs, lh_bar_pla),
+  wall_thickness = c(wt_bar_abs, wt_bar_pla),
+  nozzle_temperature = c(nt_bar_abs, nt_bar_pla),
+  bed_temperature = c(bt_bar_abs, bt_bar_pla),
+  print_speed = c(ps_bar_abs, ps_bar_pla),
+  infill_density = c(id_bar_abs, id_bar_pla),
+  abs = c(1, 0)
+)
+
+# Tolerance interval & bootstrap parameters
+P <- 0.95
+alpha_95 <- 0.05
+alpha_90 <- 0.10
+B <- 5000
+```
+
+## Elongation
+```{r }
+#| output: false
+#| echo: TRUE
+
+set.seed(573)
+
+elongation_parametric <- parametric_ti(
+  model = elongation_lm,
+  data = df,
+  newdata = means_combined,
+  B = B,
+  P = P,
+  alpha = c(alpha_95, alpha_90)
+)
+elongation_parametric$intervals
+```
+
+## Roughness
+```{r }
+#| output: false
+#| echo: TRUE
+
+set.seed(573)
+
+rough_parametric <- parametric_ti(
+  model = roughness_lm,
+  data = df,
+  newdata = means_combined,
+  B = B,
+  P = P,
+  alpha = c(alpha_95, alpha_90)
+)
+rough_parametric$intervals
+```
+
+## Tension Strength
+```{r }
+#| output: false
+#| echo: TRUE
+
+set.seed(573)
+
+tension_parametric <- parametric_ti(
+  model = tension_strength_lm,
+  data = df,
+  newdata = means_combined,
+  B = B,
+  P = P,
+  alpha = c(alpha_95, alpha_90)
+)
+tension_parametric$intervals
+```
 
 # Appendix G: Nonparametric Bootstrap Tolerance Interval (Code)
 
