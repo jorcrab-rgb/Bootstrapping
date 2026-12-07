@@ -385,10 +385,141 @@ All tolerance intervals were constructed with population coverage $P = 0.95$ at 
 : Nonparametric bootstrap tolerance intervals for tension strength (MPa) {#tbl-tens-np-ti}
 
 
-
-
-
 # Comparison of Results
+
+## Elongation
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Re-scaled Histogram of Residuals for the Elongation Model"
+
+stdev_res_elong <- sd(elong_resid)
+elong_resid <- resid(elongation_lm)
+hist(elong_resid, xlab = "residuals", 
+  main = paste("Residuals for the Elongation Model"), 
+  breaks = c(-1.25, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1, 1.25),
+  ylim = c(0,1),
+  freq = FALSE)
+curve(dnorm(x, mean = 0, sd = stdev_res_elong), add = TRUE, col = "black", lwd = 2)
+```
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Q-Q Plot of the Residuals for the Elongation Model"
+qqnorm(elong_resid, main = "Normal Q-Q Plot for Elongation Residuals", pch = 19, col = "blue")
+qqline(elong_resid, col = "red", lwd = 2)
+```
+
+### 90% Confidence 
+
+| Material | Classical | Parametric bootstrap | Nonparametric bootstrap |
+|----------|-----------|----------------------|-------------------------|
+| ABS      | 2.129     | 2.118                | 1.965                   |
+| PLA      | 2.129     | 2.118                | 1.965                   |
+
+: Tolerance interval lengths for elongation (%) at each material's mean settings, 90% confidence, $P = 0.95$ {#tbl-elong-len-90}
+
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Line plots to compare each method on the Elongation Model (90% Confidence)."
+#| 
+library(ggplot2)
+library(dplyr)
+
+ti90 <- data.frame(
+  material = rep(c("ABS", "PLA"), each = 3),
+  method   = rep(c("Classical", "Parametric bootstrap", "Nonparametric bootstrap"), 2),
+  yhat     = c(1.364, 1.364, 1.365, 1.980, 1.980, 1.981),
+  lower    = c(0.300, 0.304, 0.382, 0.916, 0.920, 0.999),
+  upper    = c(2.428, 2.422, 2.347, 3.044, 3.039, 2.964)
+)
+
+ti90 |>
+  mutate(method = factor(method, levels = c("Nonparametric bootstrap",
+                                            "Parametric bootstrap",
+                                            "Classical"))) |>
+  ggplot(aes(y = method)) +
+  geom_segment(aes(x = lower, xend = upper, yend = method, color = method),
+               linewidth = 1.5) +
+  geom_point(aes(x = lower, color = method), size = 3) +
+  geom_point(aes(x = upper, color = method), size = 3) +
+  geom_point(aes(x = yhat), color = "black", shape = 4, size = 3) +
+  facet_wrap(~ material, ncol = 1) +
+  scale_color_manual(values = c("Classical"               = "grey40",
+                                "Parametric bootstrap"    = "#213921",
+                                "Nonparametric bootstrap" = "#f68b1f"),
+                     guide = "none") +
+  coord_cartesian(xlim = c(0.25, 3.1)) +
+  labs(title = "Nonparametric bootstrap intervals are narrower at both ends",
+       subtitle = "90% confidence, P = 0.95. Dots: interval bounds. X: fitted value.",
+       x = "Elongation (%)", y = NULL) +
+  theme_minimal(base_size = 12)
+```
+
+
+
+
+### 95% Confidence
+
+| Material | Classical | Parametric bootstrap | Nonparametric bootstrap |
+|----------|-----------|----------------------|-------------------------|
+| ABS      | 2.225     | 2.214                | 2.053                   |
+| PLA      | 2.225     | 2.214                | 2.053                   |
+
+: Tolerance interval lengths for elongation (%) at each material's mean settings, 95% confidence, $P = 0.95$ {#tbl-elong-len-95}
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Line plots to compare each method on the Elongation Model (95% confidence)."
+
+library(ggplot2)
+library(dplyr)
+
+ti95 <- data.frame(
+  material = rep(c("ABS", "PLA"), each = 3),
+  method   = rep(c("Classical", "Parametric bootstrap", "Nonparametric bootstrap"), 2),
+  yhat     = c(1.364, 1.364, 1.365, 1.980, 1.980, 1.981),
+  lower    = c(0.252, 0.256, 0.338, 0.868, 0.872, 0.955),
+  upper    = c(2.476, 2.470, 2.391, 3.092, 3.086, 3.008)
+)
+
+ti95 |>
+  mutate(method = factor(method, levels = c("Nonparametric bootstrap",
+                                            "Parametric bootstrap",
+                                            "Classical"))) |>
+  ggplot(aes(y = method)) +
+  geom_segment(aes(x = lower, xend = upper, yend = method, color = method),
+               linewidth = 1.5) +
+  geom_point(aes(x = lower, color = method), size = 3) +
+  geom_point(aes(x = upper, color = method), size = 3) +
+  geom_point(aes(x = yhat), color = "black", shape = 4, size = 3) +
+  facet_wrap(~ material, ncol = 1) +
+  scale_color_manual(values = c("Classical"               = "grey40",
+                                "Parametric bootstrap"    = "#213921",
+                                "Nonparametric bootstrap" = "#f68b1f"),
+                     guide = "none") +
+  coord_cartesian(xlim = c(0.25, 3.1)) +
+  labs(title = "Comparison of Tolerance Intervals",
+       subtitle = "95% confidence, P = 0.95. Dots: interval bounds. X: fitted value.",
+       x = "Elongation (%)", y = NULL) +
+  theme_minimal(base_size = 12)
+```
+
+## Roughness
+
+## Tension Strength
 
 # Conclusions
 
