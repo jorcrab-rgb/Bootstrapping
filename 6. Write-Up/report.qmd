@@ -24,7 +24,7 @@ format:
     linestretch: 1.15          # line spacing
     colorlinks: true           # clickable, colored cross-references and links
     fig-pos: "H"               # keep figures where they appear in the text
-bibliography: references.bib
+bibliography: ../references.bib
 execute:
   echo: false                  # hide code
   warning: false               # hide warnings
