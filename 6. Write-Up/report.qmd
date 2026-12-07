@@ -1,0 +1,1386 @@
+---
+title: "Bootstrap Tolerance Intervals on a 3D Printing Dataset"
+subtitle: "STAT573 Final Project"
+author:
+  - name: "Joella Crabtree, Henry Cahall, and Christopher Gowdy"
+    affiliation: "Portland State University"
+date: today
+date-format: long
+abstract: |
+  A short summary of the report's purpose, methods, key findings,
+  and conclusions goes here.
+
+format:
+  pdf:
+    documentclass: article     # use "report" for a longer document with chapters
+    toc: true                  # table of contents
+    toc-depth: 2               # include sections and subsections
+    number-sections: true      # 1, 1.1, 1.2, ...
+    lof: false                 # list of figures (set true to include)
+    lot: false                 # list of tables (set true to include)
+    geometry:
+      - margin=1in
+    fontsize: 11pt
+    linestretch: 1.15          # line spacing
+    colorlinks: true           # clickable, colored cross-references and links
+    fig-pos: "H"               # keep figures where they appear in the text
+bibliography: references.bib
+execute:
+  echo: false                  # hide code
+  warning: false               # hide warnings
+  message: false               # hide messages
+
+# Uncomment if you use citations:
+# bibliography: references.bib
+# csl: apa.csl
+---
+
+# Introduction
+
+Tolerance intervals are used commonly in manufacturing and quality control data analysis. They give a statistical range that contains at least a specified proportion of a population with a given level of confidence. Traditionally, the methods available to construct these tolerance intervals depended on the data meeting certain normal-theory criterion: the residuals of a linear regression model should be normally distributed with equal variance (no pattern visible in residual plots). 
+
+In real datasets, these criterion are often not met perfectly. In these cases, are there other methods that may provide a more reliable tolerance interval? This project aims to explore this question by comparing the results of a classical, normal-theory tolerance interval to two bootstrap resampling methods, one parametric (re-sampling from a normal distribution), and one non-parametric (resampling from real residuals). 
+
+## The Three Methods
+
+The classical, normal-theory method used in this project was developed by Derek S. Young in the paper Regression Tolerance Intervals [@young2013regression]. This method assumes normally distributed error terms with mean zero and variance $\sigma^2$. The second and third methods used are the parametric boostrap and nonparametric bootstrap, both introduced in Bootstrap Tolerance Intervals for Linear Regrssion Models [@abdelkarim2023]. The parametric bootstrap method assumes normally distributed errors, while the nonparametric method does not. Thus, we pay close attention to the residual analyses of our least squares regression models and examine the different tolerance intervals produced by each method. 
+
+## Introduction to the Dataset
+
+For this project, we used the dataset "3D Printer Dataset for Mechanical Engineers," a publicly available dataset on Kaggle [@afumetto3dprinter]. According to the dataset's description, its purpose is to give curious students and researchers practice in finding relationships between the input parameters of 3D printers and the characteristics of the printed object. The dataset comes from research by the Mechanical Engineering Department of Selçuk University (Turkey), and is based on the Ultimaker S5 3D printer settings and filaments. 
+
+The dataset contains three response variables: elongation (breakage percentage in \%), roughness (surface roughness in $\mu$m), and tension strength (break resistance in MPa). Per their description, strength tests were carried out on a Sincotec GmbH tester.
+
+There are nine predictors: layer height (mm), wall thickness (mm), infill density (%), infill pattern (grid or honeycomb), nozzle temperature (°C), bed temperature (°C), print speed (mm/s), material (acrylonitrile butadiene styrene or polylactic acid) and fan speed (%).
+
+During initial data exploration, we found that bed temperature and fan speed were perfectly correlated, so we did not use fan speed in any of the final linear regression models. 
+
+The dataset contains 50 rows, one per unique sample setting. It was a designed experiment with no replications, but it is not a full factorial design, i.e., the levels of each variable do not appear equally often with each other variable's settings. This will be important in the interpretation of our linear regression models later. 
+
+## Linear Model Selection Process and Resulting LSRMs
+
+Before beginning the model selection process, we started with an exploration of the dataset. We plotted each predictor vs. each response variable and noted down any patterns or lack thereof. We referenced these plots again after selecting our final, reduced models, ensuring that the final models were intuitively sensible. 
+
+Most of the models did not include interaction terms, since to include every possible interaction in the pre-backwards selection models would have caused our program to crash. Instead, we again referenced the earlier predictor vs. response plots and asked whether there appeared to be any obvious interactions we would like to check. This is how the final linear model for the response variable roughness ended up including some interactions between print speed and other predictors. Otherwise, each initial model only included the nine predictors listed above. 
+
+Akaike information criterion (AIC) backwards selection was used to reduce the number of predictors in each model. This method was chosen since it penalizes for overly complex models, and we wanted to avoid over-fitting. Here are the final linear regression models for each response variable: 
+
+### Elongation Model
+
+$$ 
+\begin{align*}
+\hat{y}_{elongation} = &17.20 + 6.08*\text{layer height} + 0.01*\text{infill density} - 0.11*\text{nozzle temperature} \\& + 0.11*\text{bed temperature} - 0.005 \text{print speed} + 1.82 * \text{material}
+\end{align*}
+$$
+\begin{center}
+Multiple R-Squared: 0.7053, Adjusted R-Squared: 0.6642 \newline
+F-Statistic: 17.15 on 6 and 43 DF, p-value $< 5.335 \times 10^{-10}$ \newline
+Each predictor was statistically significant at $\alpha = 0.05$. \newline
+\end{center}
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+library(dplyr)
+library(here)
+# Create the data frame
+df <- read.csv(here('data.csv'))
+# Encode variables as binary
+honeycomb <- as.numeric(df$infill_pattern == 'honeycomb')
+abs <- as.numeric(df$material == 'abs')
+# Remove fan_speed, as it is nearly perfectly correlated with bed_temperature
+df <- df |> 
+  select(-material, -infill_pattern, -fan_speed) |>
+  mutate('honeycomb' = honeycomb, "abs" = abs) 
+
+elongation_lm <- lm(elongation ~ layer_height + infill_density + nozzle_temperature + bed_temperature + print_speed + abs, data  = df)
+
+# Residual Analysis for Reduced Model
+elong_resid <- resid(elongation_lm)
+hist(elong_resid, xlab = "residuals", 
+    main = paste("Residuals for the Elongation Model"), 
+  breaks = c(-1.25, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1))
+qqnorm(elong_resid, main = "Normal Q-Q Plot for Elongation Residuals", pch = 19, col = "blue")
+qqline(elong_resid, col = "red", lwd = 2)
+```
+
+### Roughness Model
+
+$$
+\begin{align*}
+\hat{y}_{roughness} = &-1547 + 2116*\text{layer height} + 12.27*\text{nozzle temperature} - 15.81*\text{bed temperature} \\
+& - 6.153*\text{print speed} - 294.2*\text{material} - 19.76*\text{layer height}*\text{print speed} \\
+& + 0.0392*\text{nozzle temperature}*\text{print speed}
+\end{align*}
+$$
+\begin{center}
+Multiple R-Squared: 0.9121, Adjusted R-Squared: 0.8975 \newline
+F-Statistic: 62.26 on 7 and 42 DF, p-value $< 2.2 \times 10^{-16}$ \newline
+Each predictor was statistically significant at $\alpha = 0.05$. \newline
+\end{center}
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+# Reduced Model
+roughness_lm <- lm(roughness ~ layer_height + nozzle_temperature + bed_temperature + 
+    print_speed + abs + layer_height:print_speed + nozzle_temperature:print_speed, data = df)
+
+# Residual Analysis for Reduced Model
+rough_resid <- resid(roughness_lm)
+hist(rough_resid, xlab = "residuals", 
+    main = paste("Residuals for the Roughness Model"),
+  breaks = c(-70, -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60, 70, 80))
+qqnorm(rough_resid, main = "Normal Q-Q Plot for Roughness Residuals", pch = 19, col = "blue")
+qqline(rough_resid, col = "red", lwd = 2)
+```
+
+### Tension Strength Model
+
+$$
+\begin{align*}
+\hat{y}_{tension\ strength} = &149.92 + 56.37*\text{layer height} + 1.11*\text{wall thickness} + 0.166*\text{infill density} \\
+& - 1.03*\text{nozzle temperature} + 0.98*\text{bed temperature} + 17.10*\text{material}
+\end{align*}
+$$
+\begin{center}
+Multiple R-Squared: 0.6667, Adjusted R-Squared: 0.6201 \newline
+F-Statistic: 14.33 on 6 and 43 DF, p-value $6.783 \times 10^{-9}$ \newline
+Each predictor was statistically significant at $\alpha = 0.05$. \newline
+\end{center}
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+tension_strength_lm <- lm(tension_strenght ~ layer_height + wall_thickness + infill_density + 
+    nozzle_temperature + bed_temperature + abs, data = df)
+
+# Residual Analysis for Reduced Model
+tens_resid <- resid(tension_strength_lm)
+hist(tens_resid, xlab = "residuals", 
+    main = paste("Residuals for the Reduced Tension Strength Model"),
+  breaks = c(-10, -7.5, -5, -2.5, 0, 2.5, 5, 7.5, 10, 12.5, 15))
+qqnorm(tens_resid, main = "Normal Q-Q Plot for Tension Strength Residuals", pch = 19, col = "blue")
+qqline(tens_resid, col = "red", lwd = 2)
+```
+
+### Interpretation
+
+We must be clear that our interpretation of these models requires some nuance. The main effects may be partially confounded with one another if their settings tended to change together. As an example, different materials tended to be run with different settings. Table 1 shows the means of the other settings separately for each material type. Notice that the mean nozzle temperature is lower for polylactic acid (PLA) than acrylonitrile butadiene styrene (ABS), as is the infill density.
+
+While we removed a variable in advance (fan speed) due to being perfectly correlated with another variable (bed temperature), some of the other variables are still somewhat correlated with each other. The individual coefficients cannot be interpreted as precisely as in fully balanced designs. 
+
+| Material | Layer height (mm) | Nozzle temp. (°C) | Bed temp. (°C) | Print speed (mm/s) | Infill density (%) | Wall thickness (mm) |
+|----------|------------------:|------------------:|---------------:|-------------------:|-------------------:|--------------------:|
+| ABS      | 0.106             | 233               | 70             | 64                 | 60.0               | 4.88                |
+| PLA      | 0.106             | 210               | 70             | 64                 | 46.8               | 5.56                |
+
+: Mean settings by material {#tbl-means-material}
+
+## Point Selection Method
+
+Before calculating our tolerance intervals, we had to choose a setting at which we would like to compute them. Since we noticed each material setting had different nozzle temperature and infill density settings on average, we decided to make a separate tolerance interval for each material. The other predictors were set to their mean value among that material's data points. We note that this is not one of our exact sample points, so it is an interpolated point.
+
+This method makes the assumption that the mean settings are in fact possible on the Ultimaker S5 3D printer, which we did not confirm. We note, however, that our code could easily be adjusted to any setting by an engineer wanting to use the code to construct tolerance intervals. 
+
+# The Classical Method
+
+## The Theory
+
+For the classical tolerance intervals, we use the r package \texttt{tolerance} [@young2010tolerance]. This method assumes normally distributed error terms with mean zero and variance $\sigma^2$. This is key. We saw in Section 1.3 that our residuals were not perfectly normally distributed.
+
+A $[100 \times (1- \alpha)\%]/[100 \times P\%]$ two-sided tolerance interval for a least squares regression model, for the observation $i$, is given by:
+
+$$
+\begin{align}
+L = \hat{y_i} - \hat{\sigma}k_{2,i} \\
+U = \hat{y_i} + \hat{\sigma}k_{2,i} 
+\end{align}
+$$
+
+
+Let $f = n-p$, where $n$ is the number of samples and $p$ is the number of predictors plus one (for the intercept). Then $k_{2,i}$ is estimated using the formula:
+
+$$
+\begin{equation}
+k_{2,i} = \sqrt{\frac{f \chi^2_{1;P} (\frac{1}{n^*_i})}{\chi^2_{f;\alpha}}}
+\end{equation}
+$$
+
+
+
+
+
+where $\chi^2_{d;\alpha}(\delta)$ is the $\alpha$-th quantile of a noncentral chi-squared distribution with $d$ degrees of freedom and noncentrality parameter $\delta$. $n^*_i = [s / s(\hat{y}_i)]^2$ is the "effective number of observations," meaning that dividing the variance of a single observation by $n^*_i$ gives the variance of the fitted value $\hat{y}_i$.
+
+## Results for the Classical Method 
+
+### Elongation
+
+| Material | Setting   | $\hat{y}$ | 95% confidence, $P = 0.95$ | 90% confidence, $P = 0.95$ |
+|----------|-----------|-----------|----------------------------|----------------------------|
+| ABS      | ABS means | 1.364     | (0.252, 2.476)             | (0.300, 2.428)             |
+| PLA      | PLA means | 1.980     | (0.868, 3.092)             | (0.916, 3.044)             |
+
+: Classical tolerance intervals for elongation (%) {#tbl-elong-ti}
+
+### Roughness 
+
+| Material | Setting   | $\hat{y}$ | 95% confidence, $P = 0.95$ | 90% confidence, $P = 0.95$ |
+|----------|-----------|-----------|----------------------------|----------------------------|
+| ABS      | ABS means | 191.38    | (113.93, 268.84)           | (117.30, 265.47)           |
+| PLA      | PLA means | 145.66    | (68.21, 223.12)            | (71.58, 219.75)            |
+
+: Classical tolerance intervals for roughness (µm) {#tbl-rough-ti}
+
+### Tension Strength
+
+| Material | Setting   | $\hat{y}$ | 95% confidence, $P = 0.95$ | 90% confidence, $P = 0.95$ |
+|----------|-----------|-----------|----------------------------|----------------------------|
+| ABS      | ABS means | 17.52     | (4.12, 30.92)              | (4.70, 30.34)              |
+| PLA      | PLA means | 22.64     | (9.24, 36.04)              | (9.82, 35.46)              |
+
+: Classical tolerance intervals for tension strength (MPa) {#tbl-tension-ti}
+
+
+
+
+
+# The Parametric Bootstrap Method
+
+## The Theory
+
+For the parametric tolerance intervals, we utilize the regression tolerance interval framework from Abedl-Karim by replacing the standard error formulas with parametric bootstrap resampling. Similar to the classical method, this assumes the error terms are normally distributed with mean zero and constant variance of $\sigma^2$. Additionally, we simulate synthetic datasets from the fitted normal error distribution to estimate the variability in sampling of both the fitted response and residual standard deviation.
+
+For each bootstrap iteration, we generate parametric bootstrap errors, construct synthetic responses, and refit the regression model. From each model, we then extract the predicted value at the target predictor settings and the residual standard deviation. Across the $B = 5000$ replicates, we compute the mean prediction and mean residual standard deviation.
+
+$$
+\begin{align}
+\bar{\hat{y}}^*_i &= \frac{1}{B} \hat{y}^*_{i, B} \\
+\text{SE}(\hat{y}^*_i) &= \sqrt{\frac{1}{B - 1} \sum_{b=1}^{B} \left(\hat{y}^*_{i,b} - \bar{\hat{y}}^*_i\right)^2} \\
+\bar{S}^* &= \frac{1}{B} \sum_{b=1}^{B} S^*_b
+\end{align}
+$$
+
+
+A $[100 \times (1- \alpha)\%]/[100 \times P\%]$ two-sided parametric bootstrap tolerance interval for predictor setting $i$ is given by:
+
+$$
+\begin{align}
+L &= \bar{\hat{y}}^*_i - \bar{S}^* K_i \\
+U &= \bar{\hat{y}}^*_i + \bar{S}^* K_i
+\end{align}
+$$
+
+
+where the tolerance factor $K_i$ is computed using the bootstrap-estimated effective sample size $N^*_{\text{eff}, i} = \left[\bar{S}^* / \text{SE}(\hat{y}^*_i)\right]^2$
+
+$$
+\begin{equation}
+K_i = \sqrt{\frac{f \, \chi^2_{1;P}\left(\frac{1}{N^*_{\text{eff}, i}}\right)}{\chi^2_{f;\alpha}}}
+\end{equation}
+$$
+
+
+
+
+
+where $\chi^2_{d;\alpha}(\delta)$ is the $\alpha$-th quantile of a noncentral chi-squared distribution with $d$ degrees of freedom and noncentrality parameter $\delta$.
+
+## Results for the Parametric Bootstrap Method 
+
+### Elongation
+
+| Material | Setting   | $\hat{y}$ | 95% confidence, $P = 0.95$ | 90% confidence, $P = 0.95$ |
+|----------|-----------|-----------|----------------------------|----------------------------|
+| ABS      | ABS means | 1.364     | (0.256, 2.470)             | (0.304, 2.422)             |
+| PLA      | PLA means | 1.980     | (0.872, 3.086)             | (0.920, 3.039)             |
+
+: Parametric bootstrap tolerance intervals for elongation (%) {#tbl-elong-ti}
+
+### Roughness 
+
+| Material | Setting   | $\hat{y}$ | 95% confidence, $P = 0.95$ | 90% confidence, $P = 0.95$ |
+|----------|-----------|-----------|----------------------------|----------------------------|
+| ABS      | ABS means | 191.38    | (154.156, 268.396)         | (117.597, 265.039)         |
+| PLA      | PLA means | 145.66    | (68.480, 222.722)          | (71.839, 219.363)          |
+
+: Parametric bootstrap tolerance intervals for roughness (µm) {#tbl-rough-ti}
+
+### Tension Strength
+
+| Material | Setting   | $\hat{y}$ | 95% confidence, $P = 0.95$ | 90% confidence, $P = 0.95$ |
+|----------|-----------|-----------|----------------------------|----------------------------|
+| ABS      | ABS means | 17.52     | (4.19, 30.83)              | (4.76, 30.26)              |
+| PLA      | PLA means | 22.64     | (9.30, 35.96)              | (9.88, 35.39)              |
+
+: Parametric bootstrap tolerance intervals for tension strength (MPa) {#tbl-tension-ti}
+
+
+
+
+
+
+# The Nonparametric Bootstrap Method
+
+## The Theory
+
+For the nonparametric bootstrap tolerance intervals, we use the method introduced by Abdel-Karim [@abdelkarim2023]. While the parametric bootstrap method generates errors from a fitted normal distribution, the nonparametric method resamples directly from the residuals of the original regression model.
+
+For each bootstrap iteration, we sample $n$ residuals with replacement from the original residuals and construct a new set of response values:
+
+$$
+y^*_{j,b} = \hat{y}_j + e^*_{j,b}, \qquad j = 1,\ldots,n
+$$
+
+where $\hat{y}_j$ is the original fitted response and $e^*_{j,b}$ is a resampled residual from bootstrap iteration $b$. The regression model is then refitted using the new response values and the original predictor values.
+
+As with the parametric method, we use $B = 5000$ bootstrap replicates to estimate the mean prediction, standard error of the predictions, and mean residual standard deviation. The two-sided tolerance interval is then constructed as follows:
+
+$$
+\begin{align}
+L &= \bar{\hat{y}}^*_i - \bar{S}^* K_i \\
+U &= \bar{\hat{y}}^*_i + \bar{S}^* K_i
+\end{align}
+$$
+
+Although we resample directly from the observed residuals without assuming normality, we use the same formula for the tolerance factor $K_i$ as in the parametric method.
+
+
+## Results for the Nonparametric Bootstrap Method
+
+All tolerance intervals were constructed with population coverage $P = 0.95$ at confidence levels of 90% and 95%.
+
+### Elongation
+
+| Material | Setting | $\bar{\hat{y}}^*$ | 95% confidence, $P=0.95$ | 90% confidence, $P=0.95$ |
+|---|---|---:|---|---|
+| ABS | ABS means | 1.365 | (0.338, 2.391) | (0.382, 2.347) |
+| PLA | PLA means | 1.981 | (0.955, 3.008) | (0.999, 2.964) |
+
+: Nonparametric bootstrap tolerance intervals for elongation (%) {#tbl-elong-np-ti}
+
+### Roughness
+
+| Material | Setting | $\bar{\hat{y}}^*$ | 95% confidence, $P=0.95$ | 90% confidence, $P=0.95$ |
+|---|---|---:|---|---|
+| ABS | ABS means | 191.44 | (120.85, 262.04) | (123.92, 258.96) |
+| PLA | PLA means | 145.62 | (75.04, 216.21) | (78.11, 213.13) |
+
+: Nonparametric bootstrap tolerance intervals for roughness ($\mu$m) {#tbl-rough-np-ti}
+
+### Tension Strength
+
+| Material | Setting | $\bar{\hat{y}}^*$ | 95% confidence, $P=0.95$ | 90% confidence, $P=0.95$ |
+|---|---|---:|---|---|
+| ABS | ABS means | 17.53 | (5.17, 29.88) | (5.70, 29.35) |
+| PLA | PLA means | 22.66 | (10.29, 35.02) | (10.83, 34.49) |
+
+: Nonparametric bootstrap tolerance intervals for tension strength (MPa) {#tbl-tens-np-ti}
+
+
+# Comparison of Results
+
+## Elongation
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Re-scaled Histogram of Residuals for the Elongation Model"
+
+stdev_res_elong <- sd(elong_resid)
+elong_resid <- resid(elongation_lm)
+hist(elong_resid, xlab = "residuals", 
+  main = paste("Residuals for the Elongation Model"), 
+  breaks = c(-1.25, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1, 1.25),
+  ylim = c(0,1),
+  freq = FALSE)
+curve(dnorm(x, mean = 0, sd = stdev_res_elong), add = TRUE, col = "black", lwd = 2)
+```
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Q-Q Plot of the Residuals for the Elongation Model"
+qqnorm(elong_resid, main = "Normal Q-Q Plot for Elongation Residuals", pch = 19, col = "blue")
+qqline(elong_resid, col = "red", lwd = 2)
+```
+
+### 90% Confidence 
+
+| Material | Classical | Parametric bootstrap | Nonparametric bootstrap |
+|----------|-----------|----------------------|-------------------------|
+| ABS      | 2.129     | 2.118                | 1.965                   |
+| PLA      | 2.129     | 2.118                | 1.965                   |
+
+: Tolerance interval lengths for elongation (%) at each material's mean settings, 90% confidence, $P = 0.95$ {#tbl-elong-len-90}
+
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Line plots to compare each method on the Elongation Model (90% Confidence)."
+#| 
+library(ggplot2)
+library(dplyr)
+
+ti90 <- data.frame(
+  material = rep(c("ABS", "PLA"), each = 3),
+  method   = rep(c("Classical", "Parametric bootstrap", "Nonparametric bootstrap"), 2),
+  yhat     = c(1.364, 1.364, 1.365, 1.980, 1.980, 1.981),
+  lower    = c(0.300, 0.304, 0.382, 0.916, 0.920, 0.999),
+  upper    = c(2.428, 2.422, 2.347, 3.044, 3.039, 2.964)
+)
+
+ti90 |>
+  mutate(method = factor(method, levels = c("Nonparametric bootstrap",
+                                            "Parametric bootstrap",
+                                            "Classical"))) |>
+  ggplot(aes(y = method)) +
+  geom_segment(aes(x = lower, xend = upper, yend = method, color = method),
+               linewidth = 1.5) +
+  geom_point(aes(x = lower, color = method), size = 3) +
+  geom_point(aes(x = upper, color = method), size = 3) +
+  geom_point(aes(x = yhat), color = "black", shape = 4, size = 3) +
+  facet_wrap(~ material, ncol = 1) +
+  scale_color_manual(values = c("Classical"               = "grey40",
+                                "Parametric bootstrap"    = "#213921",
+                                "Nonparametric bootstrap" = "#f68b1f"),
+                     guide = "none") +
+  coord_cartesian(xlim = c(0.25, 3.1)) +
+  labs(title = "Nonparametric bootstrap intervals are narrower at both ends",
+       subtitle = "90% confidence, P = 0.95. Dots: interval bounds. X: fitted value.",
+       x = "Elongation (%)", y = NULL) +
+  theme_minimal(base_size = 12)
+```
+
+
+
+
+### 95% Confidence
+
+| Material | Classical | Parametric bootstrap | Nonparametric bootstrap |
+|----------|-----------|----------------------|-------------------------|
+| ABS      | 2.225     | 2.214                | 2.053                   |
+| PLA      | 2.225     | 2.214                | 2.053                   |
+
+: Tolerance interval lengths for elongation (%) at each material's mean settings, 95% confidence, $P = 0.95$ {#tbl-elong-len-95}
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Line plots to compare each method on the Elongation Model (95% confidence)."
+
+library(ggplot2)
+library(dplyr)
+
+ti95 <- data.frame(
+  material = rep(c("ABS", "PLA"), each = 3),
+  method   = rep(c("Classical", "Parametric bootstrap", "Nonparametric bootstrap"), 2),
+  yhat     = c(1.364, 1.364, 1.365, 1.980, 1.980, 1.981),
+  lower    = c(0.252, 0.256, 0.338, 0.868, 0.872, 0.955),
+  upper    = c(2.476, 2.470, 2.391, 3.092, 3.086, 3.008)
+)
+
+ti95 |>
+  mutate(method = factor(method, levels = c("Nonparametric bootstrap",
+                                            "Parametric bootstrap",
+                                            "Classical"))) |>
+  ggplot(aes(y = method)) +
+  geom_segment(aes(x = lower, xend = upper, yend = method, color = method),
+               linewidth = 1.5) +
+  geom_point(aes(x = lower, color = method), size = 3) +
+  geom_point(aes(x = upper, color = method), size = 3) +
+  geom_point(aes(x = yhat), color = "black", shape = 4, size = 3) +
+  facet_wrap(~ material, ncol = 1) +
+  scale_color_manual(values = c("Classical"               = "grey40",
+                                "Parametric bootstrap"    = "#213921",
+                                "Nonparametric bootstrap" = "#f68b1f"),
+                     guide = "none") +
+  coord_cartesian(xlim = c(0.25, 3.1)) +
+  labs(title = "Comparison of Tolerance Intervals",
+       subtitle = "95% confidence, P = 0.95. Dots: interval bounds. X: fitted value.",
+       x = "Elongation (%)", y = NULL) +
+  theme_minimal(base_size = 12)
+```
+
+## Roughness
+
+### 90% Confidence 
+
+| Material | Classical | Parametric bootstrap | Nonparametric bootstrap |
+|----------|-----------|----------------------|-------------------------|
+| ABS      | 148.17    | 147.44               | 135.04                  |
+| PLA      | 148.17    | 147.52               | 135.02                  |
+
+: Tolerance interval lengths for roughness (µm) at each material's mean settings, 90% confidence, $P = 0.95$ {#tbl-rough-len-90}
+
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Line plots to compare each method on the Roughness Model (90% Confidence)."
+
+library(ggplot2)
+library(dplyr)
+
+rough90 <- data.frame(
+  material = rep(c("ABS", "PLA"), each = 3),
+  method   = rep(c("Classical", "Parametric bootstrap", "Nonparametric bootstrap"), 2),
+  yhat     = c(191.38, 191.38, 191.44, 145.66, 145.66, 145.62),
+  lower    = c(117.30, 117.597, 123.92, 71.58, 71.839, 78.11),
+  upper    = c(265.47, 265.039, 258.96, 219.75, 219.363, 213.13)
+)
+
+rough90 |>
+  mutate(method = factor(method, levels = c("Nonparametric bootstrap",
+                                            "Parametric bootstrap",
+                                            "Classical"))) |>
+  ggplot(aes(y = method)) +
+  geom_segment(aes(x = lower, xend = upper, yend = method, color = method),
+               linewidth = 1.5) +
+  geom_point(aes(x = lower, color = method), size = 3) +
+  geom_point(aes(x = upper, color = method), size = 3) +
+  geom_point(aes(x = yhat), color = "black", shape = 4, size = 3) +
+  facet_wrap(~ material, ncol = 1) +
+  scale_color_manual(values = c("Classical"               = "grey40",
+                                "Parametric bootstrap"    = "#213921",
+                                "Nonparametric bootstrap" = "#f68b1f"),
+                     guide = "none") +
+  coord_cartesian(xlim = c(60, 275)) +
+  labs(title = "Nonparametric bootstrap intervals are narrower at both ends",
+       subtitle = "90% confidence, P = 0.95. Dots: interval bounds. X: fitted value.",
+       x = "Roughness (µm)", y = NULL) +
+  theme_minimal(base_size = 12)
+```
+
+### 95% Confidence 
+
+| Material | Classical | Parametric bootstrap | Nonparametric bootstrap |
+|----------|-----------|----------------------|-------------------------|
+| ABS      | 154.91    | 154.24*              | 141.19                  |
+| PLA      | 154.91    | 154.24               | 141.17                  |
+
+: Tolerance interval lengths for roughness (µm) at each material's mean settings, 95% confidence, $P = 0.95$ {#tbl-rough-len-95}
+
+\* Assumes the ABS 95% parametric bootstrap lower bound is 114.156 (pending confirmation).
+
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Line plots to compare each method on the Roughness Model (95% Confidence)."
+
+library(ggplot2)
+library(dplyr)
+
+rough95 <- data.frame(
+  material = rep(c("ABS", "PLA"), each = 3),
+  method   = rep(c("Classical", "Parametric bootstrap", "Nonparametric bootstrap"), 2),
+  yhat     = c(191.38, 191.38, 191.44, 145.66, 145.66, 145.62),
+  lower    = c(113.93, 114.156, 120.85, 68.21, 68.480, 75.04),  # 114.156 pending confirmation
+  upper    = c(268.84, 268.396, 262.04, 223.12, 222.722, 216.21)
+)
+
+rough95 |>
+  mutate(method = factor(method, levels = c("Nonparametric bootstrap",
+                                            "Parametric bootstrap",
+                                            "Classical"))) |>
+  ggplot(aes(y = method)) +
+  geom_segment(aes(x = lower, xend = upper, yend = method, color = method),
+               linewidth = 1.5) +
+  geom_point(aes(x = lower, color = method), size = 3) +
+  geom_point(aes(x = upper, color = method), size = 3) +
+  geom_point(aes(x = yhat), color = "black", shape = 4, size = 3) +
+  facet_wrap(~ material, ncol = 1) +
+  scale_color_manual(values = c("Classical"               = "grey40",
+                                "Parametric bootstrap"    = "#213921",
+                                "Nonparametric bootstrap" = "#f68b1f"),
+                     guide = "none") +
+  coord_cartesian(xlim = c(60, 275)) +
+  labs(title = "Nonparametric bootstrap intervals are narrower at both ends",
+       subtitle = "95% confidence, P = 0.95. Dots: interval bounds. X: fitted value.",
+       x = "Roughness (µm)", y = NULL) +
+  theme_minimal(base_size = 12)
+```
+
+## Tension Strength
+
+### 90% Confidence 
+
+| Material | Classical | Parametric bootstrap | Nonparametric bootstrap |
+|----------|-----------|----------------------|-------------------------|
+| ABS      | 25.64     | 25.50                | 23.65                   |
+| PLA      | 25.64     | 25.51                | 23.66                   |
+
+: Tolerance interval lengths for tension strength (MPa) at each material's mean settings, 90% confidence, $P = 0.95$ {#tbl-tension-len-90}
+
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Line plots to compare each method on the Tension Strength Model (90% Confidence)."
+
+library(ggplot2)
+library(dplyr)
+
+tens90 <- data.frame(
+  material = rep(c("ABS", "PLA"), each = 3),
+  method   = rep(c("Classical", "Parametric bootstrap", "Nonparametric bootstrap"), 2),
+  yhat     = c(17.52, 17.52, 17.53, 22.64, 22.64, 22.66),
+  lower    = c(4.70, 4.76, 5.70, 9.82, 9.88, 10.83),
+  upper    = c(30.34, 30.26, 29.35, 35.46, 35.39, 34.49)
+)
+
+tens90 |>
+  mutate(method = factor(method, levels = c("Nonparametric bootstrap",
+                                            "Parametric bootstrap",
+                                            "Classical"))) |>
+  ggplot(aes(y = method)) +
+  geom_segment(aes(x = lower, xend = upper, yend = method, color = method),
+               linewidth = 1.5) +
+  geom_point(aes(x = lower, color = method), size = 3) +
+  geom_point(aes(x = upper, color = method), size = 3) +
+  geom_point(aes(x = yhat), color = "black", shape = 4, size = 3) +
+  facet_wrap(~ material, ncol = 1) +
+  scale_color_manual(values = c("Classical"               = "grey40",
+                                "Parametric bootstrap"    = "#213921",
+                                "Nonparametric bootstrap" = "#f68b1f"),
+                     guide = "none") +
+  coord_cartesian(xlim = c(3, 37)) +
+  labs(title = "Nonparametric bootstrap intervals are narrower at both ends",
+       subtitle = "90% confidence, P = 0.95. Dots: interval bounds. X: fitted value.",
+       x = "Tension strength (MPa)", y = NULL) +
+  theme_minimal(base_size = 12)
+```
+
+### 95% Confidence 
+
+| Material | Classical | Parametric bootstrap | Nonparametric bootstrap |
+|----------|-----------|----------------------|-------------------------|
+| ABS      | 26.79     | 26.64                | 24.71                   |
+| PLA      | 26.79     | 26.66                | 24.73                   |
+
+: Tolerance interval lengths for tension strength (MPa) at each material's mean settings, 95% confidence, $P = 0.95$ {#tbl-tension-len-95}
+
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Line plots to compare each method on the Tension Strength Model (95% Confidence)."
+
+library(ggplot2)
+library(dplyr)
+
+tens95 <- data.frame(
+  material = rep(c("ABS", "PLA"), each = 3),
+  method   = rep(c("Classical", "Parametric bootstrap", "Nonparametric bootstrap"), 2),
+  yhat     = c(17.52, 17.52, 17.53, 22.64, 22.64, 22.66),
+  lower    = c(4.12, 4.19, 5.17, 9.24, 9.30, 10.29),
+  upper    = c(30.92, 30.83, 29.88, 36.04, 35.96, 35.02)
+)
+
+tens95 |>
+  mutate(method = factor(method, levels = c("Nonparametric bootstrap",
+                                            "Parametric bootstrap",
+                                            "Classical"))) |>
+  ggplot(aes(y = method)) +
+  geom_segment(aes(x = lower, xend = upper, yend = method, color = method),
+               linewidth = 1.5) +
+  geom_point(aes(x = lower, color = method), size = 3) +
+  geom_point(aes(x = upper, color = method), size = 3) +
+  geom_point(aes(x = yhat), color = "black", shape = 4, size = 3) +
+  facet_wrap(~ material, ncol = 1) +
+  scale_color_manual(values = c("Classical"               = "grey40",
+                                "Parametric bootstrap"    = "#213921",
+                                "Nonparametric bootstrap" = "#f68b1f"),
+                     guide = "none") +
+  coord_cartesian(xlim = c(3, 37)) +
+  labs(title = "Nonparametric bootstrap intervals are narrower at both ends",
+       subtitle = "95% confidence, P = 0.95. Dots: interval bounds. X: fitted value.",
+       x = "Tension strength (MPa)", y = NULL) +
+  theme_minimal(base_size = 12)
+```
+
+# Conclusions
+
+# References
+::: {#refs}
+:::
+
+# Appendix A: The Dataset
+Data sourced from https://www.kaggle.com/datasets/afumetto/3dprinter. The variables are:
+
+\begin{itemize}
+    \item \texttt{layer\_height}: Layer Height (mm), 5 levels: 0.02 0.06 0.10 0.15 0.20
+    \item \texttt{wall\_thickness}: Wall Thickness (mm), 10 levels: 1  2  3  4  5  6  7  8  9 10
+    \item \texttt{infill\_density}: Occupancy rate (\%), 9 levels: 10 20 30 40 50 60 70 80 90
+    \item \texttt{infill\_pattern}: Occupancy Pattern, 2 settings: "grid" or "honeycomb"
+    \item \texttt{nozzle\_temperature}: Nozzle Temperature ($^\circ$C), 9 levels: 200 205 210 215 220 225 230 240 250
+    \item \texttt{bed\_temperature}: Bed Temperature ($^\circ$C), 5 levels: 60 65 70 75 80
+    \item \texttt{print\_speed}: Printing speed (mm/s), 3 levels: 40, 60, 120
+    \item \texttt{material}: Material, 2 types: acrylonitrile butadiene styrene ["abs"] or polylactic acid ["pla"] 
+    \item \texttt{fan\_speed}: Nozzle fan rate (\%), 5 levels: 0  25  50  75 100
+    \item \texttt{roughness}: Surface Roughness ($\mu$m), response variable (44 unique values)
+    \item \texttt{tension\_strength}: Break Resistance (MPa), response variable (26 unique values)
+    \item \texttt{elongation}: Breakage Percentage (\%), response variable (27 unique values)
+\end{itemize}
+
+We found that fan_speed and bed_temperature were nearly perfectly correlated, so we chose to remove fan_speed from our working data frame. In addition, material and infill_pattern were encoded as binary variables:
+
+```{r}
+#| output: false
+#| echo: TRUE
+library(dplyr)
+library(here)
+# Create the data frame
+df <- read.csv(here('data.csv'))
+# Encode variables as binary
+honeycomb <- as.numeric(df$infill_pattern == 'honeycomb')
+abs <- as.numeric(df$material == 'abs')
+# Remove fan_speed, as it is nearly perfectly correlated with bed_temperature
+df <- df |> 
+  select(-material, -infill_pattern, -fan_speed) |>
+  mutate('honeycomb' = honeycomb, "abs" = abs) 
+```
+
+# Appendix B: Residual Analyses \& Model Details
+## Elongation Model
+```{r}
+# -------- ELONGATION -------- #
+# Reduced Model
+elongation_lm <- lm(elongation ~ layer_height + infill_density + nozzle_temperature + bed_temperature + print_speed + abs, data  = df)
+summary(elongation_lm)
+
+# Residual Analysis for Reduced Model
+elong_resid <- resid(elongation_lm)
+hist(elong_resid, xlab = "residuals", 
+    main = paste("Residuals for the Elongation Model"), 
+  breaks = c(-1.25, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1))
+qqnorm(elong_resid, main = "Normal Q-Q Plot for Elongation Residuals", pch = 19, col = "blue")
+qqline(elong_resid, col = "red", lwd = 2)
+
+plot(elongation_lm, which = 1, main = "Elongation Model: Residuals vs. Fitted")   # residuals vs. fitted values
+plot(elongation_lm, which = 3, main = "Elongation Scale-Location Plot")   # scale-location plot
+
+```
+
+## Roughness Model
+```{r}
+# Reduced Model
+roughness_lm <- lm(roughness ~ layer_height + nozzle_temperature + bed_temperature + 
+    print_speed + abs + layer_height:print_speed + nozzle_temperature:print_speed, data = df)
+summary(roughness_lm)
+
+# Residual Analysis for Reduced Model
+rough_resid <- resid(roughness_lm)
+range(rough_resid)
+hist(rough_resid, xlab = "residuals", 
+    main = paste("Residuals for the Roughness Model"),
+  breaks = c(-70, -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60, 70, 80))
+qqnorm(rough_resid, main = "Normal Q-Q Plot for Roughness Residuals", pch = 19, col = "blue")
+qqline(rough_resid, col = "red", lwd = 2)
+
+plot(roughness_lm, which = 1, main = "Roughness Residuals vs. Fitted")   # residuals vs. fitted values
+plot(roughness_lm, which = 3, main = "Roughness Scale-Location Plot")   # scale-location plot
+```
+
+## Tension Strength Model
+
+```{r}
+tension_strength_lm <- lm(tension_strenght ~ layer_height + wall_thickness + infill_density + 
+    nozzle_temperature + bed_temperature + abs, data = df)
+summary(tension_strength_lm)
+
+# Residual Analysis for Reduced Model
+tens_resid <- resid(tension_strength_lm)
+hist(tens_resid, xlab = "residuals", 
+    main = paste("Residuals for the Reduced Tension Strength Model"),
+  breaks = c(-10, -7.5, -5, -2.5, 0, 2.5, 5, 7.5, 10, 12.5, 15))
+qqnorm(tens_resid, main = "Normal Q-Q Plot for Tension Strength Residuals", pch = 19, col = "blue")
+qqline(tens_resid, col = "red", lwd = 2)
+
+plot(tension_strength_lm, which = 1, main = "Tension Strength Residuals vs. Fitted")   # residuals vs. fitted values
+plot(tension_strength_lm, which = 3, main = "Tension Strength Scale-Location Plot")   # scale-location plot
+```
+
+# Appendix C: Point Selection Method (Code)
+
+```{r}
+#| echo: TRUE
+library(here)
+library(gt)
+# Create the data frame
+df1 <- read.csv(here('data.csv'))
+
+means_by_material <- df1 |>
+  group_by(material) |>
+  summarise(lh_bar = mean(layer_height),
+    nt_bar = mean(nozzle_temperature),
+    bt_bar = mean(bed_temperature),
+    ps_bar = mean(print_speed),
+    id_bar = mean(infill_density),
+    wall_thickness = mean(wall_thickness)
+  )
+
+# Layer Height
+lh_bar_abs <- means_by_material[[2]][1]
+lh_bar_pla <- means_by_material[[2]][2]
+
+# Nozzle Temperature
+nt_bar_abs <- means_by_material[[3]][1]
+nt_bar_pla <- means_by_material[[3]][2]
+
+# Bed Temperature
+bt_bar_abs <- means_by_material[[4]][1]
+bt_bar_pla <- means_by_material[[4]][2]
+
+# Print Speed
+ps_bar_abs <- means_by_material[[5]][1]
+ps_bar_pla <- means_by_material[[5]][2]
+
+# Infill Density
+id_bar_abs <- means_by_material[[6]][1]
+id_bar_pla <- means_by_material[[6]][2]
+
+# Wall Thickness
+wt_bar_abs <- means_by_material[[7]][1]
+wt_bar_pla <- means_by_material[[7]][2]
+```
+
+# Appendix D: The Classical Tolerance Interval (Code)
+## Elongation
+```{r}
+#| output: false
+#| echo: TRUE
+library(tolerance)
+
+### ------ Classical Tolerance Interval I (means, material = abs) ------ ###
+
+# construct new.x
+elongation_means_abs <- data.frame("layer_height" = lh_bar_abs, 
+    "nozzle_temperature" = nt_bar_abs,
+    'bed_temperature'= bt_bar_abs, 
+    "print_speed" = ps_bar_abs, 
+    "infill_density" = id_bar_abs, 
+    "abs" = c(1))
+
+# tolerance interval 1-α = 0.95
+elongation_ti_i_95 <- regtol.int(elongation_lm, 
+    new.x = elongation_means_abs, 
+    alpha = 0.05, 
+    P = 0.95, 
+    side = 2
+)
+elongation_ti_i_95
+# Result: y_hat: 1.3640000    lower_ti: 0.25173818      upper_ti: 2.476262
+
+# tolerance interval 1-α = 0.90
+elongation_ti_i_90 <- regtol.int(elongation_lm, 
+    new.x = elongation_means_abs, 
+    alpha = 0.10, 
+    P = 0.95, 
+    side = 2
+)
+elongation_ti_i_90
+# Result: y_hat: 1.3640000   lower_ti: 0.299554860      upper_ti: 2.428445
+
+
+### ------ Classical Tolerance Interval II (means, material = pla) ------ ###
+
+# construct new.x
+elongation_means_pla <- data.frame("layer_height" = lh_bar_pla, 
+    "nozzle_temperature" = nt_bar_pla,
+    'bed_temperature'= bt_bar_pla, 
+    "print_speed" = ps_bar_pla, 
+    "infill_density" = id_bar_pla, 
+    "abs" = c(0)
+)
+
+# tolerance interval 1-α = 0.95
+elongation_ti_ii_95 <- regtol.int(elongation_lm, 
+    new.x = elongation_means_pla, 
+    alpha = 0.05, 
+    P = 0.95, 
+    side = 2
+)
+elongation_ti_ii_95
+# Result: y_hat: 1.9800000    lower_ti: 0.86773818      upper_ti: 3.092262
+
+# tolerance interval 1-α = 0.90
+elongation_ti_ii_90 <- regtol.int(elongation_lm, 
+    new.x = elongation_means_pla, 
+    alpha = 0.10, 
+    P = 0.95, 
+    side = 2
+)
+elongation_ti_ii_90
+# Result: y_hat: 1.9800000   lower_ti: 0.915554860      upper_ti: 3.044445
+```
+
+## Roughness
+
+```{r}
+#| output: false
+#| echo: TRUE
+library(tolerance)
+
+### ------ Classical Tolerance Interval I (means, material = abs) ------ ###
+
+# construct new.x
+roughness_means_abs <- data.frame("layer_height" = lh_bar_abs, 
+    "nozzle_temperature" = nt_bar_abs,
+    'bed_temperature'= bt_bar_abs, 
+    "print_speed" = ps_bar_abs, 
+    "abs" = c(1)
+)
+
+# tolerance interval 1-α = 0.95
+roughness_ti_i_95 <- regtol.int(roughness_lm, 
+    new.x = roughness_means_abs, 
+    alpha = 0.05, 
+    P = 0.95, 
+    side = 2
+)
+roughness_ti_i_95
+# Result: y_hat: 191.38490    lower_ti: 113.928193     upper_ti: 268.84161
+
+# tolerance interval 1-α = 0.90
+roughness_ti_i_90 <- regtol.int(roughness_lm, 
+    new.x = roughness_means_abs, 
+    alpha = 0.10, 
+    P = 0.95, 
+    side = 2
+)
+roughness_ti_i_90
+# Result: y_hat: 191.38490    lower_ti: 117.301505     upper_ti: 265.46830
+
+
+### ------ Classical Tolerance Interval II (means, material = pla) ------ ###
+
+# construct new.x
+roughness_means_pla <- data.frame("layer_height" = lh_bar_pla, 
+    "nozzle_temperature" = nt_bar_pla,
+    'bed_temperature'= bt_bar_pla, 
+    "print_speed" = ps_bar_pla, 
+    "abs" = c(0)
+)
+
+# tolerance interval 1-α = 0.95
+roughness_ti_ii_95 <- regtol.int(roughness_lm, 
+    new.x = roughness_means_pla, 
+    alpha = 0.05, 
+    P = 0.95, 
+    side = 2
+)
+roughness_ti_ii_95
+# Result: y_hat: 145.66490     lower_ti: 68.208193     upper_ti: 223.12161
+
+# tolerance interval 1-α = 0.90
+roughness_ti_ii_90 <- regtol.int(roughness_lm, 
+    new.x = roughness_means_pla, 
+    alpha = 0.10, 
+    P = 0.95, 
+    side = 2
+)
+roughness_ti_ii_90
+# Result: y_hat: 145.66490     lower_ti: 71.581505     upper_ti: 219.74830
+```
+
+## Tension Strength
+
+```{r}
+#| output: false
+#| echo: TRUE
+library(tolerance)
+
+### ------ Classical Tolerance Interval I (means, material = abs) ------ ###
+
+# construct new.x
+tension_strength_means_abs <- data.frame("layer_height" = lh_bar_abs, 
+    "wall_thickness" = wt_bar_abs,
+    "infill_density" = id_bar_abs, 
+    "nozzle_temperature" = nt_bar_abs, 
+    "bed_temperature"= bt_bar_abs, 
+    "abs" = c(1)
+)
+
+# tolerance interval 1-α = 0.95
+tension_strength_ti_i_95 <- regtol.int(tension_strength_lm, 
+    new.x = tension_strength_means_abs, 
+    alpha = 0.05, 
+    P = 0.95, 
+    side = 2
+)
+tension_strength_ti_i_95
+# Result: y_hat: 17.520000     lower_ti: 4.1244080      upper_ti: 30.91559
+
+# tolerance interval 1-α = 0.90
+tension_strength_ti_i_90 <- regtol.int(tension_strength_lm, 
+    new.x = tension_strength_means_abs, 
+    alpha = 0.10, 
+    P = 0.95, 
+    side = 2
+)
+tension_strength_ti_i_90
+# Result: y_hat: 17.520000     lower_ti: 4.7002910      uppwer_ti: 30.33971
+
+
+### ------ Classical Tolerance Interval II (means, material = pla) ------ ###
+
+# construct new.x
+tension_strength_means_pla <- data.frame("layer_height" = lh_bar_pla, 
+    "wall_thickness" = wt_bar_pla,
+    "infill_density" = id_bar_pla, 
+    "nozzle_temperature" = nt_bar_pla, 
+    "bed_temperature"= bt_bar_pla, 
+    "abs" = c(0)
+)
+
+# tolerance interval 1-α = 0.95
+tension_strength_ti_ii_95 <- regtol.int(tension_strength_lm, 
+    new.x = tension_strength_means_pla, 
+    alpha = 0.05, 
+    P = 0.95, 
+    side = 2
+)
+tension_strength_ti_ii_95
+# Result: y_hat: 22.640000     lower_ti: 9.2444080      upper_ti: 36.03559
+
+# tolerance interval 1-α = 0.90
+tension_strength_ti_ii_90 <- regtol.int(tension_strength_lm, 
+    new.x = tension_strength_means_pla, 
+    alpha = 0.10, 
+    P = 0.95, 
+    side = 2
+)
+tension_strength_ti_ii_90
+# Result: y_hat: 22.640000     lower_ti: 9.8202910      upper_ti: 35.45971
+```
+
+# Appendix F: Parametric Bootstrap Tolerance Interval (Code)
+## Bootstrap Tolerance Interval Function
+```{r}
+#| output: false
+#| echo: TRUE
+
+# Parametric Bootstrap Tolerance Intervals
+# Based on Abdel-Karim (2023) regression framework
+
+parametric_ti <- function(model, data, newdata,
+                          B = 5000, P = 0.95,
+                          alpha = c(0.05, 0.10)) {
+  
+  # Original regression quantities
+  yhat <- fitted(model)
+  r <- resid(model)
+  n <- length(r)
+  df_resid <- df.residual(model)
+  s_hat <- sqrt(sum(r^2) / df_resid)
+  response <- all.vars(formula(model))[1]
+  
+  # Storage for bootstrap predictions and residual SDs
+  yhatstar <- matrix(0, nrow = B, ncol = nrow(newdata))
+  Sstar <- rep(0, B)
+  
+  # Simulate parametric normal errors and refit the model B times
+  for (j in 1:B) {
+    rstar <- rnorm(n, mean = 0, sd = s_hat)
+    ystar <- yhat + rstar
+    datastar <- data
+    datastar[[response]] <- ystar
+    modelstar <- lm(formula(model), data = datastar)
+    
+    # Bootstrap predictions and residual SDs
+    yhatstar[j, ] <- predict(modelstar, newdata = newdata)
+    Sstar[j] <- sqrt(sum(resid(modelstar)^2) / df_resid)
+  }
+  
+  # Mean predictions, standard errors, and mean residual SD
+  yhatbar <- colMeans(yhatstar)
+  SE <- apply(yhatstar, 2, sd)
+  Sbar <- mean(Sstar)
+  
+  # Effective sample size
+  N_eff <- (Sbar / SE)^2
+  inv_N_eff <- 1 / N_eff
+  
+  # Calculate tolerance intervals for both confidence levels
+  results <- data.frame()
+  
+  for (a in alpha) {
+    
+    # Tolerance factor
+    K <- sqrt(
+      df_resid * qchisq(P, df = 1, ncp = inv_N_eff) /
+        qchisq(a, df = df_resid)
+    )
+    
+    # Tolerance interval bounds
+    lower <- yhatbar - K * Sbar
+    upper <- yhatbar + K * Sbar
+    
+    results <- rbind(results, data.frame(
+      Material = ifelse(newdata$abs == 1, "ABS", "PLA"),
+      Coverage = P,
+      Confidence = 1 - a,
+      yhat = predict(model, newdata = newdata),
+      yhatbar = yhatbar,
+      SE = SE,
+      Sbar = Sbar,
+      N_eff = N_eff,
+      K = K,
+      Lower = lower,
+      Upper = upper,
+      Width = upper - lower
+    ))
+  }
+  
+  rownames(results) <- NULL
+  
+  result <- list(
+    intervals = results,
+    yhatstar = yhatstar,
+    Sstar = Sstar
+  )
+  return(result)
+}
+
+# Construct combined predictor settings from Appendix C variables
+means_combined <- data.frame(
+  layer_height = c(lh_bar_abs, lh_bar_pla),
+  wall_thickness = c(wt_bar_abs, wt_bar_pla),
+  nozzle_temperature = c(nt_bar_abs, nt_bar_pla),
+  bed_temperature = c(bt_bar_abs, bt_bar_pla),
+  print_speed = c(ps_bar_abs, ps_bar_pla),
+  infill_density = c(id_bar_abs, id_bar_pla),
+  abs = c(1, 0)
+)
+
+# Tolerance interval & bootstrap parameters
+P <- 0.95
+alpha_95 <- 0.05
+alpha_90 <- 0.10
+B <- 5000
+```
+
+## Elongation
+```{r }
+#| output: false
+#| echo: TRUE
+
+set.seed(573)
+
+elongation_parametric <- parametric_ti(
+  model = elongation_lm,
+  data = df,
+  newdata = means_combined,
+  B = B,
+  P = P,
+  alpha = c(alpha_95, alpha_90)
+)
+elongation_parametric$intervals
+```
+
+## Roughness
+```{r }
+#| output: false
+#| echo: TRUE
+
+set.seed(573)
+
+rough_parametric <- parametric_ti(
+  model = roughness_lm,
+  data = df,
+  newdata = means_combined,
+  B = B,
+  P = P,
+  alpha = c(alpha_95, alpha_90)
+)
+rough_parametric$intervals
+```
+
+## Tension Strength
+```{r }
+#| output: false
+#| echo: TRUE
+
+set.seed(573)
+
+tension_parametric <- parametric_ti(
+  model = tension_strength_lm,
+  data = df,
+  newdata = means_combined,
+  B = B,
+  P = P,
+  alpha = c(alpha_95, alpha_90)
+)
+tension_parametric$intervals
+```
+
+
+
+# Appendix G: Nonparametric Bootstrap Tolerance Interval (Code)
+
+## Nonparametric Bootstrap Function
+
+```{r}
+#| output: false
+#| echo: TRUE
+
+# Based on Abdel-Karim (2023), Section 3.2
+# Equations (3.1)-(3.7), pp. 145-146
+
+nonparametric_ti <- function(model, data, newdata,
+                             B = 5000, P = 0.95,
+                             alpha = c(0.05, 0.10)) {
+
+  yhat <- fitted(model)
+  r <- resid(model)
+  n <- length(r)
+  df_resid <- df.residual(model)
+  response <- all.vars(formula(model))[1]
+
+  yhatstar <- matrix(0, nrow = B, ncol = nrow(newdata))
+  Sstar <- rep(0, B)
+
+  for (j in 1:B) {
+    rstar <- sample(r, n, replace = TRUE)
+    ystar <- yhat + rstar
+    datastar <- data
+    datastar[[response]] <- ystar
+    modelstar <- lm(formula(model), data = datastar)
+
+    yhatstar[j, ] <- predict(modelstar, newdata = newdata)
+    Sstar[j] <- sqrt(sum(resid(modelstar)^2) / df_resid)
+  }
+
+  yhatbar <- colMeans(yhatstar)       # Equation 3.2
+  SE <- apply(yhatstar, 2, sd)        # Equation 3.3
+  Sbar <- mean(Sstar)                 # Equation 3.5
+
+  N_eff <- (Sbar / SE)^2             # Equation 3.7
+  inv_N_eff <- 1 / N_eff
+
+  results <- data.frame()
+
+  for (a in alpha) {
+
+    # Equation 3.6
+    K <- sqrt(
+      df_resid * qchisq(P, df = 1, ncp = inv_N_eff) /
+      qchisq(a, df = df_resid)
+    )
+
+    # Equation 3.4
+    lower <- yhatbar - K * Sbar
+    upper <- yhatbar + K * Sbar
+
+    results <- rbind(results, data.frame(
+      Material = ifelse(newdata$abs == 1, "ABS", "PLA"),
+      Coverage = P,
+      Confidence = 1 - a,
+      yhat = predict(model, newdata = newdata),
+      yhatbar = yhatbar,
+      SE = SE,
+      Sbar = Sbar,
+      N_eff = N_eff,
+      K = K,
+      Lower = lower,
+      Upper = upper,
+      Width = upper - lower
+    ))
+  }
+
+  rownames(results) <- NULL
+
+  result <- list(
+    intervals = results,
+    yhatstar = yhatstar,
+    Sstar = Sstar
+  )
+  return(result)
+}
+```
+
+## Elongation
+
+```{r}
+#| output: false
+#| echo: TRUE
+
+set.seed(573)
+
+elongation_nonparametric <- nonparametric_ti(
+  model = elongation_lm,
+  data = df,
+  newdata = means_combined,
+  B = B,
+  P = P,
+  alpha = c(alpha_95, alpha_90)
+)
+elongation_nonparametric$intervals
+```
+
+
+
+## Roughness
+
+```{r}
+#| output: false
+#| echo: TRUE
+
+set.seed(573)
+
+rough_nonparametric <- nonparametric_ti(
+  model = roughness_lm,
+  data = df,
+  newdata = means_combined,
+  B = B,
+  P = P,
+  alpha = c(alpha_95, alpha_90)
+)
+rough_nonparametric$intervals
+```
+
+
+
+## Tension Strength
+
+```{r}
+#| output: false
+#| echo: TRUE
+
+set.seed(573)
+
+tension_nonparametric <- nonparametric_ti(
+  model = tension_strength_lm,
+  data = df,
+  newdata = means_combined,
+  B = B,
+  P = P,
+  alpha = c(alpha_95, alpha_90)
+)
+tension_nonparametric$intervals
+```
