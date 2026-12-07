@@ -519,7 +519,209 @@ ti95 |>
 
 ## Roughness
 
+### 90% Confidence 
+
+| Material | Classical | Parametric bootstrap | Nonparametric bootstrap |
+|----------|-----------|----------------------|-------------------------|
+| ABS      | 148.17    | 147.44               | 135.04                  |
+| PLA      | 148.17    | 147.52               | 135.02                  |
+
+: Tolerance interval lengths for roughness (µm) at each material's mean settings, 90% confidence, $P = 0.95$ {#tbl-rough-len-90}
+
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Line plots to compare each method on the Roughness Model (90% Confidence)."
+
+library(ggplot2)
+library(dplyr)
+
+rough90 <- data.frame(
+  material = rep(c("ABS", "PLA"), each = 3),
+  method   = rep(c("Classical", "Parametric bootstrap", "Nonparametric bootstrap"), 2),
+  yhat     = c(191.38, 191.38, 191.44, 145.66, 145.66, 145.62),
+  lower    = c(117.30, 117.597, 123.92, 71.58, 71.839, 78.11),
+  upper    = c(265.47, 265.039, 258.96, 219.75, 219.363, 213.13)
+)
+
+rough90 |>
+  mutate(method = factor(method, levels = c("Nonparametric bootstrap",
+                                            "Parametric bootstrap",
+                                            "Classical"))) |>
+  ggplot(aes(y = method)) +
+  geom_segment(aes(x = lower, xend = upper, yend = method, color = method),
+               linewidth = 1.5) +
+  geom_point(aes(x = lower, color = method), size = 3) +
+  geom_point(aes(x = upper, color = method), size = 3) +
+  geom_point(aes(x = yhat), color = "black", shape = 4, size = 3) +
+  facet_wrap(~ material, ncol = 1) +
+  scale_color_manual(values = c("Classical"               = "grey40",
+                                "Parametric bootstrap"    = "#213921",
+                                "Nonparametric bootstrap" = "#f68b1f"),
+                     guide = "none") +
+  coord_cartesian(xlim = c(60, 275)) +
+  labs(title = "Nonparametric bootstrap intervals are narrower at both ends",
+       subtitle = "90% confidence, P = 0.95. Dots: interval bounds. X: fitted value.",
+       x = "Roughness (µm)", y = NULL) +
+  theme_minimal(base_size = 12)
+```
+
+### 95% Confidence 
+
+| Material | Classical | Parametric bootstrap | Nonparametric bootstrap |
+|----------|-----------|----------------------|-------------------------|
+| ABS      | 154.91    | 154.24*              | 141.19                  |
+| PLA      | 154.91    | 154.24               | 141.17                  |
+
+: Tolerance interval lengths for roughness (µm) at each material's mean settings, 95% confidence, $P = 0.95$ {#tbl-rough-len-95}
+
+\* Assumes the ABS 95% parametric bootstrap lower bound is 114.156 (pending confirmation).
+
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Line plots to compare each method on the Roughness Model (95% Confidence)."
+
+library(ggplot2)
+library(dplyr)
+
+rough95 <- data.frame(
+  material = rep(c("ABS", "PLA"), each = 3),
+  method   = rep(c("Classical", "Parametric bootstrap", "Nonparametric bootstrap"), 2),
+  yhat     = c(191.38, 191.38, 191.44, 145.66, 145.66, 145.62),
+  lower    = c(113.93, 114.156, 120.85, 68.21, 68.480, 75.04),  # 114.156 pending confirmation
+  upper    = c(268.84, 268.396, 262.04, 223.12, 222.722, 216.21)
+)
+
+rough95 |>
+  mutate(method = factor(method, levels = c("Nonparametric bootstrap",
+                                            "Parametric bootstrap",
+                                            "Classical"))) |>
+  ggplot(aes(y = method)) +
+  geom_segment(aes(x = lower, xend = upper, yend = method, color = method),
+               linewidth = 1.5) +
+  geom_point(aes(x = lower, color = method), size = 3) +
+  geom_point(aes(x = upper, color = method), size = 3) +
+  geom_point(aes(x = yhat), color = "black", shape = 4, size = 3) +
+  facet_wrap(~ material, ncol = 1) +
+  scale_color_manual(values = c("Classical"               = "grey40",
+                                "Parametric bootstrap"    = "#213921",
+                                "Nonparametric bootstrap" = "#f68b1f"),
+                     guide = "none") +
+  coord_cartesian(xlim = c(60, 275)) +
+  labs(title = "Nonparametric bootstrap intervals are narrower at both ends",
+       subtitle = "95% confidence, P = 0.95. Dots: interval bounds. X: fitted value.",
+       x = "Roughness (µm)", y = NULL) +
+  theme_minimal(base_size = 12)
+```
+
 ## Tension Strength
+
+### 90% Confidence 
+
+| Material | Classical | Parametric bootstrap | Nonparametric bootstrap |
+|----------|-----------|----------------------|-------------------------|
+| ABS      | 25.64     | 25.50                | 23.65                   |
+| PLA      | 25.64     | 25.51                | 23.66                   |
+
+: Tolerance interval lengths for tension strength (MPa) at each material's mean settings, 90% confidence, $P = 0.95$ {#tbl-tension-len-90}
+
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Line plots to compare each method on the Tension Strength Model (90% Confidence)."
+
+library(ggplot2)
+library(dplyr)
+
+tens90 <- data.frame(
+  material = rep(c("ABS", "PLA"), each = 3),
+  method   = rep(c("Classical", "Parametric bootstrap", "Nonparametric bootstrap"), 2),
+  yhat     = c(17.52, 17.52, 17.53, 22.64, 22.64, 22.66),
+  lower    = c(4.70, 4.76, 5.70, 9.82, 9.88, 10.83),
+  upper    = c(30.34, 30.26, 29.35, 35.46, 35.39, 34.49)
+)
+
+tens90 |>
+  mutate(method = factor(method, levels = c("Nonparametric bootstrap",
+                                            "Parametric bootstrap",
+                                            "Classical"))) |>
+  ggplot(aes(y = method)) +
+  geom_segment(aes(x = lower, xend = upper, yend = method, color = method),
+               linewidth = 1.5) +
+  geom_point(aes(x = lower, color = method), size = 3) +
+  geom_point(aes(x = upper, color = method), size = 3) +
+  geom_point(aes(x = yhat), color = "black", shape = 4, size = 3) +
+  facet_wrap(~ material, ncol = 1) +
+  scale_color_manual(values = c("Classical"               = "grey40",
+                                "Parametric bootstrap"    = "#213921",
+                                "Nonparametric bootstrap" = "#f68b1f"),
+                     guide = "none") +
+  coord_cartesian(xlim = c(3, 37)) +
+  labs(title = "Nonparametric bootstrap intervals are narrower at both ends",
+       subtitle = "90% confidence, P = 0.95. Dots: interval bounds. X: fitted value.",
+       x = "Tension strength (MPa)", y = NULL) +
+  theme_minimal(base_size = 12)
+```
+
+### 95% Confidence 
+
+| Material | Classical | Parametric bootstrap | Nonparametric bootstrap |
+|----------|-----------|----------------------|-------------------------|
+| ABS      | 26.79     | 26.64                | 24.71                   |
+| PLA      | 26.79     | 26.66                | 24.73                   |
+
+: Tolerance interval lengths for tension strength (MPa) at each material's mean settings, 95% confidence, $P = 0.95$ {#tbl-tension-len-95}
+
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Line plots to compare each method on the Tension Strength Model (95% Confidence)."
+
+library(ggplot2)
+library(dplyr)
+
+tens95 <- data.frame(
+  material = rep(c("ABS", "PLA"), each = 3),
+  method   = rep(c("Classical", "Parametric bootstrap", "Nonparametric bootstrap"), 2),
+  yhat     = c(17.52, 17.52, 17.53, 22.64, 22.64, 22.66),
+  lower    = c(4.12, 4.19, 5.17, 9.24, 9.30, 10.29),
+  upper    = c(30.92, 30.83, 29.88, 36.04, 35.96, 35.02)
+)
+
+tens95 |>
+  mutate(method = factor(method, levels = c("Nonparametric bootstrap",
+                                            "Parametric bootstrap",
+                                            "Classical"))) |>
+  ggplot(aes(y = method)) +
+  geom_segment(aes(x = lower, xend = upper, yend = method, color = method),
+               linewidth = 1.5) +
+  geom_point(aes(x = lower, color = method), size = 3) +
+  geom_point(aes(x = upper, color = method), size = 3) +
+  geom_point(aes(x = yhat), color = "black", shape = 4, size = 3) +
+  facet_wrap(~ material, ncol = 1) +
+  scale_color_manual(values = c("Classical"               = "grey40",
+                                "Parametric bootstrap"    = "#213921",
+                                "Nonparametric bootstrap" = "#f68b1f"),
+                     guide = "none") +
+  coord_cartesian(xlim = c(3, 37)) +
+  labs(title = "Nonparametric bootstrap intervals are narrower at both ends",
+       subtitle = "95% confidence, P = 0.95. Dots: interval bounds. X: fitted value.",
+       x = "Tension strength (MPa)", y = NULL) +
+  theme_minimal(base_size = 12)
+```
 
 # Conclusions
 
