@@ -69,7 +69,7 @@ Akaike information criterion (AIC) backwards selection was used to reduce the nu
 
 $$ 
 \begin{align*}
-\hat{y}_{elongation} = &17.20 + 6.08*\text{layer height} + 0.01*\text{infill density} - 0.11*\text{nozzle temperature} \\& + 0.11*\text{bed temperature} - 0.005 \text{print speed} + 1.82 * \text{material}
+\hat{y}_{elongation} = &17.20 + 6.08*\text{layer height} + 0.01*\text{infill density} - 0.11*\text{nozzle temperature} \\& + 0.11*\text{bed temperature} - 0.005 * \text{print speed} + 1.82 * \text{material}
 \end{align*}
 $$
 \begin{center}
@@ -83,6 +83,7 @@ Each predictor was statistically significant at $\alpha = 0.05$. \newline
 #| echo: false
 #| fig-align: center
 #| out-width: "70%"
+#| fig-cap: "Histogram of Residuals for the Elongation Model."
 library(dplyr)
 library(here)
 # Create the data frame
@@ -102,6 +103,14 @@ elong_resid <- resid(elongation_lm)
 hist(elong_resid, xlab = "residuals", 
     main = paste("Residuals for the Elongation Model"), 
   breaks = c(-1.25, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1))
+
+```
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Q-Q Plot of Residuals for the Elongation Model."
 qqnorm(elong_resid, main = "Normal Q-Q Plot for Elongation Residuals", pch = 19, col = "blue")
 qqline(elong_resid, col = "red", lwd = 2)
 ```
@@ -126,6 +135,7 @@ Each predictor was statistically significant at $\alpha = 0.05$. \newline
 #| echo: false
 #| fig-align: center
 #| out-width: "70%"
+#| fig-cap: "Histogram of Residuals for the Roughness Model."
 # Reduced Model
 roughness_lm <- lm(roughness ~ layer_height + nozzle_temperature + bed_temperature + 
     print_speed + abs + layer_height:print_speed + nozzle_temperature:print_speed, data = df)
@@ -135,6 +145,13 @@ rough_resid <- resid(roughness_lm)
 hist(rough_resid, xlab = "residuals", 
     main = paste("Residuals for the Roughness Model"),
   breaks = c(-70, -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60, 70, 80))
+```
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Q-Q Plot of Residuals for the Roughness Model."
 qqnorm(rough_resid, main = "Normal Q-Q Plot for Roughness Residuals", pch = 19, col = "blue")
 qqline(rough_resid, col = "red", lwd = 2)
 ```
@@ -158,6 +175,7 @@ Each predictor was statistically significant at $\alpha = 0.05$. \newline
 #| echo: false
 #| fig-align: center
 #| out-width: "70%"
+#| fig-cap: "Histogram of Residuals for the Tension Strength Model."
 tension_strength_lm <- lm(tension_strenght ~ layer_height + wall_thickness + infill_density + 
     nozzle_temperature + bed_temperature + abs, data = df)
 
@@ -166,6 +184,13 @@ tens_resid <- resid(tension_strength_lm)
 hist(tens_resid, xlab = "residuals", 
     main = paste("Residuals for the Reduced Tension Strength Model"),
   breaks = c(-10, -7.5, -5, -2.5, 0, 2.5, 5, 7.5, 10, 12.5, 15))
+```
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Q-Q Plot of Residuals for the Tension Strength Model."
 qqnorm(tens_resid, main = "Normal Q-Q Plot for Tension Strength Residuals", pch = 19, col = "blue")
 qqline(tens_resid, col = "red", lwd = 2)
 ```
@@ -256,7 +281,7 @@ where $\chi^2_{d;\alpha}(\delta)$ is the $\alpha$-th quantile of a noncentral ch
 
 ## The Theory
 
-For the parametric tolerance intervals, we utilize the regression tolerance interval framework from Abedl-Karim by replacing the standard error formulas with parametric bootstrap resampling. Similar to the classical method, this assumes the error terms are normally distributed with mean zero and constant variance of $\sigma^2$. Additionally, we simulate synthetic datasets from the fitted normal error distribution to estimate the variability in sampling of both the fitted response and residual standard deviation.
+For the parametric tolerance intervals, we utilize the regression tolerance interval framework from Abedl-Karim [@abdelkarim2023] by replacing the standard error formulas with parametric bootstrap resampling. Similar to the classical method, this assumes the error terms are normally distributed with mean zero and constant variance of $\sigma^2$. Additionally, we simulate synthetic datasets from the fitted normal error distribution to estimate the variability in sampling of both the fitted response and residual standard deviation.
 
 For each bootstrap iteration, we generate parametric bootstrap errors, construct synthetic responses, and refit the regression model. From each model, we then extract the predicted value at the target predictor settings and the residual standard deviation. Across the $B = 5000$ replicates, we compute the mean prediction and mean residual standard deviation.
 
@@ -389,6 +414,310 @@ All tolerance intervals were constructed with population coverage $P = 0.95$ at 
 
 
 # Comparison of Results
+
+## Elongation
+
+Recall the shape of the residual distribution for the model of elongation. They are slightly skewed to the left, with the right tail being slightly shorter than normal. 
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Re-scaled histogram of residuals with normal curve centered at 0 overlain."
+stdev_res_elong <- sd(elong_resid)
+hist(elong_resid, xlab = "residuals", 
+  main = paste("Residuals for the Elongation Model"), 
+  breaks = c(-1.25, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1, 1.25),
+  ylim = c(0, 1),
+  freq = FALSE)
+curve(dnorm(x, mean = 0, sd = stdev_res_elong), add = TRUE, col = "black", lwd = 2)
+```
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Q-Q Plot of residuals."
+qqnorm(elong_resid, main = "Normal Q-Q Plot for Elongation Residuals", pch = 19, col = "blue")
+qqline(elong_resid, col = "red", lwd = 2)
+```
+
+### 90% Confidence
+
+Let's consider the lengths of the interval produced by each method:
+
+| Material | Classical | Parametric bootstrap | Nonparametric bootstrap |
+|----------|-----------|----------------------|-------------------------|
+| ABS      | 2.129     | 2.118                | 1.965                   |
+| PLA      | 2.129     | 2.118                | 1.965                   |
+: Tolerance interval lengths for elongation (%) at each material's mean settings, 90% confidence, $P = 0.95$ {#tbl-elong-len-90}
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Line plots to compare the interval lengths produced by each method (90% confidence)."
+
+library(ggplot2)
+library(dplyr)
+
+ti90 <- data.frame(
+  material = rep(c("ABS", "PLA"), each = 3),
+  method   = rep(c("Classical", "Parametric bootstrap", "Nonparametric bootstrap"), 2),
+  yhat     = c(1.364, 1.364, 1.365, 1.980, 1.980, 1.981),
+  lower    = c(0.300, 0.304, 0.382, 0.916, 0.920, 0.999),
+  upper    = c(2.428, 2.422, 2.347, 3.044, 3.039, 2.964)
+)
+
+ti90 |>
+  mutate(method = factor(method, levels = c("Nonparametric bootstrap",
+                                            "Parametric bootstrap",
+                                            "Classical"))) |>
+  ggplot(aes(y = method)) +
+  geom_segment(aes(x = lower, xend = upper, yend = method, color = method),
+               linewidth = 1.5) +
+  geom_point(aes(x = lower, color = method), size = 3) +
+  geom_point(aes(x = upper, color = method), size = 3) +
+  geom_point(aes(x = yhat), color = "black", shape = 4, size = 3) +
+  facet_wrap(~ material, ncol = 1) +
+  scale_color_manual(values = c("Classical"               = "grey40",
+                                "Parametric bootstrap"    = "#213921",
+                                "Nonparametric bootstrap" = "#f68b1f"),
+                     guide = "none") +
+  coord_cartesian(xlim = c(0.25, 3.1)) +
+  labs(title = "Comparison of Tolerance Intervals",
+       subtitle = "90% confidence, P = 0.95. Dots: bounds. X: fitted y.",
+       x = "Elongation (%)", y = NULL) +
+  theme_minimal(base_size = 12)
+```
+
+
+### 95% Confidence
+
+Similarly, here is a table comparing the lengths: 
+
+| Material | Classical | Parametric bootstrap | Nonparametric bootstrap |
+|----------|-----------|----------------------|-------------------------|
+| ABS      | 2.225     | 2.214                | 2.053                   |
+| PLA      | 2.225     | 2.214                | 2.053                   |
+
+: Tolerance interval lengths for elongation (%) at each material's mean settings, 95% confidence, $P = 0.95$ {#tbl-elong-len-95}
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Line plots to compare the interval lengths produced by each method (95% confidence)."
+
+library(ggplot2)
+library(dplyr)
+
+ti95 <- data.frame(
+  material = rep(c("ABS", "PLA"), each = 3),
+  method   = rep(c("Classical", "Parametric bootstrap", "Nonparametric bootstrap"), 2),
+  yhat     = c(1.364, 1.364, 1.365, 1.980, 1.980, 1.981),
+  lower    = c(0.252, 0.256, 0.338, 0.868, 0.872, 0.955),
+  upper    = c(2.476, 2.470, 2.391, 3.092, 3.086, 3.008)
+)
+
+ti95 |>
+  mutate(method = factor(method, levels = c("Nonparametric bootstrap",
+                                            "Parametric bootstrap",
+                                            "Classical"))) |>
+  ggplot(aes(y = method)) +
+  geom_segment(aes(x = lower, xend = upper, yend = method, color = method),
+               linewidth = 1.5) +
+  geom_point(aes(x = lower, color = method), size = 3) +
+  geom_point(aes(x = upper, color = method), size = 3) +
+  geom_point(aes(x = yhat), color = "black", shape = 4, size = 3) +
+  facet_wrap(~ material, ncol = 1) +
+  scale_color_manual(values = c("Classical"               = "grey40",
+                                "Parametric bootstrap"    = "#213921",
+                                "Nonparametric bootstrap" = "#f68b1f"),
+                     guide = "none") +
+  coord_cartesian(xlim = c(0.25, 3.1)) +
+  labs(title = "Comparison of Tolerance Intervals",
+       subtitle = "95% confidence, P = 0.95. Dots: bounds. X: fitted y.",
+       x = "Elongation (%)", y = NULL) +
+  theme_minimal(base_size = 12)
+```
+
+
+## Roughness
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Re-scaled histogram of residuals with normal curve centered at 0 overlain."
+
+stdev_res_rough <- sd(rough_resid)
+hist(rough_resid, xlab = "residuals", 
+    main = paste("Residuals for the Roughness Model"),
+  breaks = c(-80, -70, -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60, 70, 80),
+  freq = FALSE)
+curve(dnorm(x, mean = 0, sd = stdev_res_rough), add = TRUE, col = "black", lwd = 2)
+```
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Q-Q Plot of residuals."
+qqnorm(rough_resid, main = "Normal Q-Q Plot for Roughness Residuals", pch = 19, col = "blue")
+qqline(rough_resid, col = "red", lwd = 2)
+```
+
+### 90% Confidence
+
+| Material | Classical | Parametric bootstrap | Nonparametric bootstrap |
+|----------|-----------|----------------------|-------------------------|
+| ABS      | 148.17    | 147.44               | 135.04                  |
+| PLA      | 148.17    | 147.52               | 135.02                  |
+
+: Tolerance interval lengths for roughness (µm) at each material's mean settings, 90% confidence, $P = 0.95$ {#tbl-rough-len-90}
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Line plots to compare each method for roughness (90% confidence)."
+
+library(ggplot2)
+library(dplyr)
+
+rough90 <- data.frame(
+  material = rep(c("ABS", "PLA"), each = 3),
+  method   = rep(c("Classical", "Parametric bootstrap", "Nonparametric bootstrap"), 2),
+  yhat     = c(191.38, 191.38, 191.44, 145.66, 145.66, 145.62),
+  lower    = c(117.30, 117.597, 123.92, 71.58, 71.839, 78.11),
+  upper    = c(265.47, 265.039, 258.96, 219.75, 219.363, 213.13)
+)
+
+rough90 |>
+  mutate(method = factor(method, levels = c("Nonparametric bootstrap",
+                                            "Parametric bootstrap",
+                                            "Classical"))) |>
+  ggplot(aes(y = method)) +
+  geom_segment(aes(x = lower, xend = upper, yend = method, color = method),
+               linewidth = 1.5) +
+  geom_point(aes(x = lower, color = method), size = 3) +
+  geom_point(aes(x = upper, color = method), size = 3) +
+  geom_point(aes(x = yhat), color = "black", shape = 4, size = 3) +
+  facet_wrap(~ material, ncol = 1) +
+  scale_color_manual(values = c("Classical"               = "grey40",
+                                "Parametric bootstrap"    = "#213921",
+                                "Nonparametric bootstrap" = "#f68b1f"),
+                     guide = "none") +
+  coord_cartesian(xlim = c(60, 275)) +
+  labs(title = "Comparison of Tolerance Intervals",
+       subtitle = "90% confidence, P = 0.95. Dots: bounds. X: fitted y.",
+       x = "Roughness (µm)", y = NULL) +
+  theme_minimal(base_size = 12)
+```
+
+
+### 95% Confidence
+
+| Material | Classical | Parametric bootstrap | Nonparametric bootstrap |
+|----------|-----------|----------------------|-------------------------|
+| ABS      | 154.91    | 154.24*              | 141.19                  |
+| PLA      | 154.91    | 154.24               | 141.17                  |
+
+: Tolerance interval lengths for roughness (µm) at each material's mean settings, 95% confidence, $P = 0.95$ {#tbl-rough-len-95}
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Line plots to compare each method for roughness (95% confidence)."
+
+library(ggplot2)
+library(dplyr)
+
+rough95 <- data.frame(
+  material = rep(c("ABS", "PLA"), each = 3),
+  method   = rep(c("Classical", "Parametric bootstrap", "Nonparametric bootstrap"), 2),
+  yhat     = c(191.38, 191.38, 191.44, 145.66, 145.66, 145.62),
+  lower    = c(113.93, 114.156, 120.85, 68.21, 68.480, 75.04),  # 114.156 pending confirmation
+  upper    = c(268.84, 268.396, 262.04, 223.12, 222.722, 216.21)
+)
+
+rough95 |>
+  mutate(method = factor(method, levels = c("Nonparametric bootstrap",
+                                            "Parametric bootstrap",
+                                            "Classical"))) |>
+  ggplot(aes(y = method)) +
+  geom_segment(aes(x = lower, xend = upper, yend = method, color = method),
+               linewidth = 1.5) +
+  geom_point(aes(x = lower, color = method), size = 3) +
+  geom_point(aes(x = upper, color = method), size = 3) +
+  geom_point(aes(x = yhat), color = "black", shape = 4, size = 3) +
+  facet_wrap(~ material, ncol = 1) +
+  scale_color_manual(values = c("Classical"               = "grey40",
+                                "Parametric bootstrap"    = "#213921",
+                                "Nonparametric bootstrap" = "#f68b1f"),
+                     guide = "none") +
+  coord_cartesian(xlim = c(60, 275)) +
+  labs(title = "Comparison of Tolerance Intervals",
+       subtitle = "95% confidence, P = 0.95. Dots: bounds. X: fitted y.",
+       x = "Roughness (µm)", y = NULL) +
+  theme_minimal(base_size = 12)
+```
+
+
+## Tension Strength
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Re-scaled histogram of residuals with normal curve centered at 0 overlain."
+
+stdev_res_tens <- sd(tens_resid)
+hist(tens_resid, xlab = "residuals", 
+  main = paste("Residuals for the Reduced Tension Strength Model"),
+  breaks = c(-15, -12.5, -10, -7.5, -5, -2.5, 0, 2.5, 5, 7.5, 10, 12.5, 15),
+  freq = FALSE)
+curve(dnorm(x, mean = 0, sd = stdev_res_tens), add = TRUE, col = "black", lwd = 2)
+```
+
+```{r}
+#| output: true
+#| echo: false
+#| fig-align: center
+#| out-width: "70%"
+#| fig-cap: "Q-Q Plot of residuals."
+qqnorm(tens_resid, main = "Normal Q-Q Plot for Tension Strength Residuals", pch = 19, col = "blue")
+qqline(tens_resid, col = "red", lwd = 2)
+```
+
+### 90% Confidence
+
+| Material | Classical | Parametric bootstrap | Nonparametric bootstrap |
+|----------|-----------|----------------------|-------------------------|
+| ABS      | 25.64     | 25.50                | 23.65                   |
+| PLA      | 25.64     | 25.51                | 23.66                   |
+
+: Tolerance interval lengths for tension strength (MPa) at each material's mean settings, 90% confidence, $P = 0.95$ {#tbl-tension-len-90}
+
+### 95% Confidence
+
+| Material | Classical | Parametric bootstrap | Nonparametric bootstrap |
+|----------|-----------|----------------------|-------------------------|
+| ABS      | 26.79     | 26.64                | 24.71                   |
+| PLA      | 26.79     | 26.66                | 24.73                   |
+
+: Tolerance interval lengths for tension strength (MPa) at each material's mean settings, 95% confidence, $P = 0.95$ {#tbl-tension-len-95}
 
 # Conclusions
 
