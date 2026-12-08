@@ -1479,3 +1479,42 @@ tension_nonparametric <- nonparametric_ti(
 )
 tension_nonparametric$intervals
 ```
+
+
+## Residual Standard Deviation Comparison
+
+```{r}
+#| output: false
+#| echo: TRUE
+
+# Compare residual SDs across all three methods
+sd_comparison <- data.frame(
+  Response = c("Elongation", "Roughness", "Tension Strength"),
+  Classical_SD = c(
+    sigma(elongation_lm),
+    sigma(roughness_lm),
+    sigma(tension_strength_lm)
+  ),
+  Parametric_SD = c(
+    mean(elongation_parametric$Sstar),
+    mean(rough_parametric$Sstar),
+    mean(tension_parametric$Sstar)
+  ),
+  Nonparametric_SD = c(
+    mean(elongation_nonparametric$Sstar),
+    mean(rough_nonparametric$Sstar),
+    mean(tension_nonparametric$Sstar)
+  )
+)
+
+# Calculate percent changes relative to the classical SD
+sd_comparison$Parametric_Percent_Change <- 100 *
+  (sd_comparison$Parametric_SD - sd_comparison$Classical_SD) /
+  sd_comparison$Classical_SD
+
+sd_comparison$Nonparametric_Percent_Change <- 100 *
+  (sd_comparison$Nonparametric_SD - sd_comparison$Classical_SD) /
+  sd_comparison$Classical_SD
+
+print(sd_comparison)
+```
