@@ -384,28 +384,28 @@ All tolerance intervals were constructed with population coverage $P = 0.95$ at 
 
 ### Elongation
 
-| Material | Setting | $\bar{\hat{y}}^*$ | 95% confidence, $P=0.95$ | 90% confidence, $P=0.95$ |
-|---|---|---:|---|---|
-| ABS | ABS means | 1.365 | (0.338, 2.391) | (0.382, 2.347) |
-| PLA | PLA means | 1.981 | (0.955, 3.008) | (0.999, 2.964) |
+| Material | Setting   | $\bar{\hat{y}}^*$ | 95% confidence, $P = 0.95$ | 90% confidence, $P = 0.95$ |
+|----------|-----------|-------------------|----------------------------|----------------------------|
+| ABS      | ABS means | 1.365             | (0.338, 2.391)             | (0.382, 2.347)             |
+| PLA      | PLA means | 1.981             | (0.955, 3.008)             | (0.999, 2.964)             |
 
 : Nonparametric bootstrap tolerance intervals for elongation (%) {#tbl-elong-np-ti}
 
 ### Roughness
 
-| Material | Setting | $\bar{\hat{y}}^*$ | 95% confidence, $P=0.95$ | 90% confidence, $P=0.95$ |
-|---|---|---:|---|---|
-| ABS | ABS means | 191.44 | (120.85, 262.04) | (123.92, 258.96) |
-| PLA | PLA means | 145.62 | (75.04, 216.21) | (78.11, 213.13) |
+| Material | Setting   | $\bar{\hat{y}}^*$ | 95% confidence, $P = 0.95$ | 90% confidence, $P = 0.95$ |
+|----------|-----------|-------------------|----------------------------|----------------------------|
+| ABS      | ABS means | 191.44            | (120.85, 262.04)           | (123.92, 258.96)           |
+| PLA      | PLA means | 145.62            | (75.04, 216.21)            | (78.11, 213.13)            |
 
-: Nonparametric bootstrap tolerance intervals for roughness ($\mu$m) {#tbl-rough-np-ti}
+: Nonparametric bootstrap tolerance intervals for roughness (µm) {#tbl-rough-np-ti}
 
 ### Tension Strength
 
-| Material | Setting | $\bar{\hat{y}}^*$ | 95% confidence, $P=0.95$ | 90% confidence, $P=0.95$ |
-|---|---|---:|---|---|
-| ABS | ABS means | 17.53 | (5.17, 29.88) | (5.70, 29.35) |
-| PLA | PLA means | 22.66 | (10.29, 35.02) | (10.83, 34.49) |
+| Material | Setting   | $\bar{\hat{y}}^*$ | 95% confidence, $P = 0.95$ | 90% confidence, $P = 0.95$ |
+|----------|-----------|-------------------|----------------------------|----------------------------|
+| ABS      | ABS means | 17.53             | (5.17, 29.88)              | (5.70, 29.35)              |
+| PLA      | PLA means | 22.66             | (10.29, 35.02)             | (10.83, 34.49)             |
 
 : Nonparametric bootstrap tolerance intervals for tension strength (MPa) {#tbl-tens-np-ti}
 
@@ -798,6 +798,25 @@ tens95 |>
        x = "Tension strength (MPa)", y = NULL) +
   theme_minimal(base_size = 12)
 ```
+
+
+
+## Comparison of Residual Standard Deviations
+
+To further investigate the differences in tolerance interval widths, we compare the residual standard deviations used in each of the three methods. For the classical method, we use the residual standard deviation of the original regression model. For the two bootstrap methods, we use the mean residual standard deviation across the 5000 bootstrap replicates.
+
+| Response         | Classical SD | Parametric SD | Nonparametric SD | Parametric Change | Nonparametric Change |
+|------------------|--------------|---------------|------------------|-------------------|----------------------|
+| Elongation       | 0.4568       | 0.4545        | 0.4215           | -0.49%            | -7.71%               |
+| Roughness        | 31.7134      | 31.5646       | 28.8973          | -0.47%            | -8.88%               |
+| Tension Strength | 5.5011       | 5.4711        | 5.0781           | -0.54%            | -7.69%               |
+
+: Comparison of residual standard deviations and percentage changes relative to the classical method. {#tbl-residual-sd-comparison}
+
+The parametric bootstrap produces mean residual standard deviations that are approximately 0.5% smaller than those of the original regression models. In contrast, the nonparametric bootstrap produces reductions ranging from 7.69% to 8.88%. One explanation for this difference is that the nonparametric method resamples directly from the original regression residuals without adjusting for the degrees of freedom used in estimating the original residual variance. These smaller residual standard deviations help explain the narrower tolerance intervals produced by the nonparametric bootstrap method.
+
+
+
 
 # Conclusions
 
@@ -1466,4 +1485,43 @@ tension_nonparametric <- nonparametric_ti(
   alpha = c(alpha_95, alpha_90)
 )
 tension_nonparametric$intervals
+```
+
+
+## Residual Standard Deviation Comparison
+
+```{r}
+#| output: false
+#| echo: TRUE
+
+# Compare residual SDs across all three methods
+sd_comparison <- data.frame(
+  Response = c("Elongation", "Roughness", "Tension Strength"),
+  Classical_SD = c(
+    sigma(elongation_lm),
+    sigma(roughness_lm),
+    sigma(tension_strength_lm)
+  ),
+  Parametric_SD = c(
+    mean(elongation_parametric$Sstar),
+    mean(rough_parametric$Sstar),
+    mean(tension_parametric$Sstar)
+  ),
+  Nonparametric_SD = c(
+    mean(elongation_nonparametric$Sstar),
+    mean(rough_nonparametric$Sstar),
+    mean(tension_nonparametric$Sstar)
+  )
+)
+
+# Calculate percent changes relative to the classical SD
+sd_comparison$Parametric_Percent_Change <- 100 *
+  (sd_comparison$Parametric_SD - sd_comparison$Classical_SD) /
+  sd_comparison$Classical_SD
+
+sd_comparison$Nonparametric_Percent_Change <- 100 *
+  (sd_comparison$Nonparametric_SD - sd_comparison$Classical_SD) /
+  sd_comparison$Classical_SD
+
+print(sd_comparison)
 ```
