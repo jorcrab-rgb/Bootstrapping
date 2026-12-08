@@ -39,7 +39,7 @@ execute:
 
 Tolerance intervals are used commonly in manufacturing and quality control data analysis. They give a statistical range that contains at least a specified proportion of a population with a given level of confidence. Traditionally, the methods available to construct these tolerance intervals depended on the data meeting certain normal-theory criterion: the residuals of a linear regression model should be normally distributed with equal variance (no pattern visible in residual plots). 
 
-In real datasets, these criterion are often not met perfectly. In these cases, are there other methods that may provide a more reliable tolerance interval? This project aims to explore this question by comparing the results of a classical, normal-theory tolerance interval to two bootstrap resampling methods, one parametric (re-sampling from a normal distribution), and one non-parametric (resampling from real residuals). 
+In real datasets, these criterion are often not met perfectly. In these cases, are there other methods that may provide a more reliable or precise tolerance interval? This project aims to explore this question by comparing the results of a classical, normal-theory tolerance interval to two bootstrap resampling methods, one parametric (resampling from a normal distribution), and one non-parametric (resampling from real residuals). 
 
 ## The Three Methods
 
@@ -546,6 +546,8 @@ ti95 |>
 
 
 ## Roughness
+
+We once again look at the residuals for the model of roughness. We can see in the re-scaled histogram that there is one large peak of residual values below zero that does not fit the normal distribution. 
 
 ```{r}
 #| output: true
