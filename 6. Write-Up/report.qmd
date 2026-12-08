@@ -685,7 +685,7 @@ rough95 |>
 
 stdev_res_tens <- sd(tens_resid)
 hist(tens_resid, xlab = "residuals", 
-  main = paste("Residuals for the Reduced Tension Strength Model"),
+  main = paste("Residuals for the Tension Strength Model"),
   breaks = c(-15, -12.5, -10, -7.5, -5, -2.5, 0, 2.5, 5, 7.5, 10, 12.5, 15),
   freq = FALSE)
 curve(dnorm(x, mean = 0, sd = stdev_res_tens), add = TRUE, col = "black", lwd = 2)
@@ -800,6 +800,13 @@ tens95 |>
 ```
 
 # Conclusions
+
+While each of our models varied slightly in their residual patterns and deviance from normal, the nonparametric intervals were shorter by about the same proportion in all three, about 8-9% compared to the classical method. The parametric bootstrap tolerance interval was also slightly shorter than the classical tolerance interval, although consistently only by 5% or less.
+
+Because the nonparametric bootstrap method uses resampling of real residuals, it may be underestimating the real variation of residuals that we would find if we were to continue running this experiment beyond the data currently available. Thus, a shorter tolerance interval may not really be "better." 
+
+We also saw that the lengths of the intervals were almost identical whether the material was ABS or PLA. This is likely because we have approximately the same information about the response variable at both settings (each interval was computed at its own material's average settings; each material had 25 prints), and because all three methods depend on the assumption of constant variance at any setting. 
+
 
 # References
 ::: {#refs}
